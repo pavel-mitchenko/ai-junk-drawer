@@ -15,10 +15,12 @@ The repo is published as a **GitHub Pages** site. The entry point is `index.html
 - `index.html` — landing page (Pages entry point).
 - `Experiments/` — sandbox for quick spike pages (e.g. `cors-fetch.html`).
 - `SoftmaxLab/` — a finished sub-toy.
+- `Maneuver/` — a finished sub-toy.
 
 ## Finished toys
 
 - **SoftmaxLab** (`SoftmaxLab/`) — softmax visualization sub-toy.
+- **Maneuver** (`Maneuver/`) — car turning geometry simulator.
 
 ## Conventions
 

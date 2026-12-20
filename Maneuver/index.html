@@ -1,0 +1,666 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Манёвр • Геометрия поворота</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172e42;font:14px system-ui,sans-serif;background:#f3f7fa}header,.row,.pair,footer{display:flex;align-items:center;gap:10px}header{background:#12283c;color:white;height:62px;padding:0 22px}header b{font-size:21px;letter-spacing:-.7px}header span{color:#bdcedb;border-left:1px solid #536576;padding-left:15px;margin-left:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}main{display:grid;grid-template-columns:1fr 320px;height:calc(100dvh - 62px)}article{position:relative;min-width:0}canvas{width:100%;height:100%;display:block;position:absolute;touch-action:none;cursor:grab}aside{background:white;border-left:1px solid #d9e3eb;overflow:auto;padding:18px 20px}button,select,input{font:inherit;color:inherit;accent-color:#008779}button,select,.float,input[type=number]{background:white;border:1px solid #d5e0e8;border-radius:9px;padding:9px 12px;font-weight:600}button,select,summary,input{cursor:pointer}button,select,input,label,summary{touch-action:manipulation}button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}button:active,.on{background:#0b756c!important;color:white}select{width:100%}.float{position:absolute;box-shadow:0 3px 12px #203c5010;display:flex;align-items:center;gap:8px;font-size:13px;padding:8px 11px}.left{top:16px;left:16px}.right{top:16px;right:16px;padding:3px}.right button{border:0;font-size:17px;padding:4px 10px}.bottom{left:16px;bottom:16px}.end{right:16px;bottom:16px}.row{justify-content:space-between}.pair>*{flex:1}.drive{background:#142f46;color:white;border:0;padding:13px 0;touch-action:none}section,details{border-top:1px solid #e1e9ee;margin-top:16px;padding-top:15px}strong,summary{font-weight:650}small,.hint{font-size:12px;color:#5a7082}.hint{margin-top:7px;line-height:1.55}.metric{border-radius:12px;background:#e5f6f2;color:#09685e;padding:13px 15px;margin-top:14px}.metric b{font-size:30px;letter-spacing:-1px;display:block;font-variant-numeric:tabular-nums}.metric small{color:#376f6b}.metric label{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px}input[type=range]{width:100%;margin:12px 0 2px}input[type=checkbox]{width:17px;height:17px;margin:0}#ang{font-size:21px;color:#037c70}.center{padding:4px 12px;font-size:12px}.tracks,.dims{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.tracks label{display:flex;align-items:center;gap:7px;background:#f3f7fa;padding:9px;border-radius:8px;font-size:13px;cursor:pointer}.tracks input{accent-color:var(--c)}.tracks i{height:3px;width:14px;background:var(--c);border-radius:4px}.dims input{width:100%;padding:6px;margin-top:4px}.dims label{font-size:12px;color:#476174}.link{border:0;color:#00766c;font-size:13px;padding:4px}kbd{font:inherit}#error{color:#ad3020}output{font-variant-numeric:tabular-nums}
+@media(hover:hover){button:hover{background:#e8f4f4}.drive:hover{background:#254962}}
+.langs{margin-left:auto;display:flex;gap:2px;border:1px solid #536576;border-radius:8px;padding:2px;flex:none}
+.langs button{background:transparent;border:0;color:#bdcedb;padding:4px 9px;font-size:12px;border-radius:6px}
+.langs button.cur{background:#50dec4;color:#12283c}
+@media(hover:hover){.langs button:hover{background:#254962}.langs button.cur:hover{background:#50dec4}}
+@media(max-width:740px){main{display:block;height:auto}article{height:48dvh;min-height:290px;position:sticky;top:0;z-index:2;background:#f3f7fa}header{height:48px;padding:0 12px;gap:8px}header b{font-size:18px}header span{font-size:12px;padding-left:10px;margin-left:2px}aside{padding:12px 16px calc(16px + env(safe-area-inset-bottom))}.float{font-size:11px;padding:6px;gap:3px}.left,.bottom{left:6px}.end,.right{right:6px}.left,.right{top:6px}.bottom,.end{bottom:6px}.right{padding:0}.metric{margin:8px 0;padding:8px 12px}.metric b{font-size:22px}.metric label{margin-top:3px}section{margin-top:10px;padding-top:9px}}
+.tools{top:16px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:4px;gap:3px}
+.tools button{font-size:13px;border:0;padding:7px 9px}
+.tools label{display:flex;align-items:center;gap:5px;padding:0 6px;cursor:pointer}
+.tools button:disabled{opacity:.42;cursor:default}
+#length{position:absolute;pointer-events:none;background:#142f46;color:white;padding:5px 9px;border-radius:6px;white-space:nowrap}
+#map{user-select:none;-webkit-user-select:none}
+@media(min-width:741px) and (max-width:1070px), (max-width:710px){.tools{top:59px}}
+@media(max-width:740px){.tools{top:43px;max-width:calc(100% - 12px);overflow-x:auto;scrollbar-width:none}.tools button{padding:7px 6px;font-size:12px}.tools label{padding:0 4px;gap:4px}}
+@media(max-width:380px){.tools{left:6px;right:6px;transform:none;max-width:none;white-space:normal;flex-wrap:wrap;justify-content:center;overflow:visible}}
+@media(min-width:741px) and (max-height:520px){header{height:44px}main{height:calc(100dvh - 44px)}}
+#steps{display:grid;grid-template-columns:1fr 84px 1fr;gap:6px;margin-top:8px;align-items:stretch}
+#steps button{background:#e5f6f2;color:#09685e;border-color:#b1dfd5;padding:9px 2px}
+@media(hover:hover){#steps button:hover{background:#ccf0e7}}
+#steps label{display:flex;align-items:center;font-size:12px;color:#476174;gap:3px}
+#steps input{width:63px;padding:8px 2px;text-align:center;font-size:15px}
+#angles{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;margin-top:5px}
+#angles button{padding:7px 0;min-width:0;font-size:13px;border-radius:6px}
+#angles #preset0{background:#e5f6f2;color:#09685e}
+#moves{margin-top:9px;gap:8px}
+#moves button{padding:8px 2px;font-size:13px;color:#163d55}
+#moves button:disabled{opacity:.48;cursor:default;background:#f4f7f9}
+#undoCount,#redoCount{font-variant-numeric:tabular-nums;color:#00766c;margin-left:4px}
+#repeatRow{display:flex;gap:7px;align-items:center;margin-top:9px}
+#repeatRow input{width:53px;padding:8px 4px;text-align:center}
+#repeatMoves{flex:1;background:#08776b;color:white;border:0;padding:10px 4px;font-size:13px}
+#repeatMoves:disabled{background:#e2eeed;color:#53716f;cursor:default}
+#repeatInfo{display:block;color:#486779;font-size:12px;margin-top:5px;letter-spacing:.3px}
+#liveLabel{display:flex;align-items:center;gap:7px;margin-top:10px;font-size:13px}
+#angles button:disabled{opacity:.55}
+#editor{margin-top:12px;padding-top:10px;border-top:1px solid #d6e5e9}
+#editor button{font-size:12px;padding:6px 7px}
+#editor button:disabled{opacity:.45;cursor:default}
+#editRows{max-height:310px;overflow:auto;scrollbar-width:thin}
+.erow{display:grid;grid-template-columns:19px minmax(74px,1.3fr) 1fr 1fr 24px;gap:4px;align-items:center;margin:5px 0;font-size:12px}
+.erow>*{min-width:0}
+.erow input,.erow select{padding:7px 2px;width:100%;font-size:13px;border-radius:6px}
+.erow input{text-align:center}
+.erow input:invalid{border-color:#ce533b;background:#fff3ef}
+#editor .del{color:#ab4436;border:0;background:transparent;font-size:18px;padding:2px}
+@media(hover:hover){#editor .del:hover{background:#ffede9}}
+#editor details{background:#eff6f8;padding:4px;border:0;border-radius:7px;margin:5px 0}
+#editor summary{font-size:12px;cursor:pointer;padding:4px}
+#editor .pair{margin-top:7px}
+#runScript{background:#142f46;color:#fff}
+#editor .hint{margin:5px 0}
+#editor #record{color:#aa303e;border-color:#efbcc0;padding:7px 10px}
+#editor #record[aria-pressed=true]{background:#b12f3d;color:white}
+#editor #wipe{color:#637583}
+#editor #wipe:disabled{opacity:.42}
+#editor #editNote{color:#386257}
+/* Touch screens: no keyboard hints; 16px fields stop iOS from zooming in on focus. */
+@media(hover:none){.kbd-only{display:none}}
+@media(pointer:coarse){input[type=number],select,.dims input,.erow input,.erow select,#steps input,#repeatRow input{font-size:16px}}
+</style>
+<header><svg width="32" height="32" viewBox="0 0 32 32" style="flex:none"><rect width="32" height="32" rx="9" fill="#50dec4"/><path d="M8 24v-7q0-7 7-7h9m-5-5 5 5-5 5M14 24v-5q0-3 3-3" stroke="#12283c" stroke-width="2.5" fill="none"/></svg><b data-i18n="appName">Манёвр</b><span data-i18n="appTag">Геометрия поворота</span><div class="langs" role="group" aria-label="Language"><button data-lang="ru">RU</button><button data-lang="en">EN</button></div></header>
+<main><article><canvas id="map"></canvas>
+<div class="float left"><svg width="15" height="15" stroke="#54718a" fill="none"><path d="M1 1H14V14H1ZM7.5 1V14M1 7.5H14"/></svg><span data-i18n="cell">1 клетка = 1 м²</span></div>
+<div class="float right"><button id="minus" data-i18n-title="zoomOut">−</button><output id="scale"></output><button id="plus" data-i18n-title="zoomIn">+</button><button id="focusCar" data-i18n-title="findCar">◎</button></div>
+<div class="float tools"><button id="pen" aria-pressed="false" data-i18n-title="penTitle"></button><label><input id="snap" type="checkbox" checked><span data-i18n="snap">Шаг 0,5 м</span></label><button id="undo" data-i18n-title="undoLineTitle" data-i18n="undo">↶ Отменить</button><button id="erase" data-i18n-title="eraseTitle" data-i18n="erase">Стереть всё</button></div><output hidden id="length"></output>
+<div class="float bottom"><span data-i18n="path">Путь</span> <output id="dist"></output> · <span data-i18n="heading">Курс</span> <output id="heading"></output></div><button class="float end" id="reset" data-i18n="reset">↺ На старт</button></article>
+<aside><select id="type" data-i18n-aria="vehicle"><option data-i18n="car0">Седан · VW Polo</option><option data-i18n="car1">Городской автобус</option><option data-i18n="car2">Грузовик без прицепа</option><option disabled data-i18n="car3">Свои размеры</option></select>
+<div class="metric"><div class="row"><strong data-i18n="radius">Радиус поворота</strong><small data-i18n="rearAxle">Задняя ось</small></div><b id="rad"></b><small id="formula"></small><label><input id="guide" type="checkbox" checked><span data-i18n="showCircle">Показать окружность</span></label><label><input id="rays" type="checkbox"><span data-i18n="rays">Радиусы передних колёс</span></label></div>
+<section><div class="row"><strong data-i18n="wheelAngle">Угол колёс</strong><b id="ang"></b></div>
+<input type="range" min="-40" max="40" value="25" id="steer" data-i18n-aria="steerAria">
+<div id="angles"><button id="preset-40">40</button><button id="preset-30">30</button><button id="preset-20">20</button><button id="preset-10">10</button><button id="preset0">0</button><button id="preset10">10</button><button id="preset20">20</button><button id="preset30">30</button><button id="preset40">40</button></div>
+<label id="liveLabel"><input type="checkbox" checked id="liveSteer"><span data-i18n="liveSteer">Менять угол на ходу</span></label>
+<div class="pair" style="margin-top:15px"><button class="drive" id="back" data-i18n="back">↓ Назад</button><button class="drive" id="go" data-i18n="forward">↑ Вперёд</button></div>
+<div id="steps"><button id="stepBack" data-i18n="back">↓ Назад</button><label><input id="stepCm" data-i18n-aria="stepAria" type="number" inputmode="numeric" min="1" max="10000" required value="30" step="1"><span data-i18n="cm">см</span></label><button id="stepGo" data-i18n="forward">↑ Вперёд</button></div>
+<div class="pair" id="moves">
+<button id="undoMove" data-i18n-title="undoMoveTitle"><span data-i18n="undo">↶ Отменить</span><span id="undoCount">0</span></button>
+<button id="redoMove" data-i18n-title="redoMoveTitle"><span data-i18n="redo">↷ Вернуть</span><span id="redoCount">0</span></button>
+</div>
+<div id="repeatRow"><button id="repeatMoves" data-i18n="repeat">↻ Повторить последние</button><input id="repeatN" data-i18n-aria="repeatAria" type="number" inputmode="numeric" value="5" min="1" max="10" step="1" required><small id="available"></small></div>
+<output id="repeatInfo"></output>
+<div id="editor">
+<div class="row"><strong data-i18n="script">Сценарий</strong><button id="record" aria-pressed="false">● Запись</button><button class="link" id="wipe" data-i18n="clear">Очистить</button></div>
+<div class="erow"><small data-i18n="colNo">№</small><small data-i18n="colMove">Ход</small><small data-i18n="colPath">Путь, см</small><small data-i18n="colAngle">Угол, °</small></div>
+<div id="editRows"></div>
+<label style="display:flex;align-items:center;gap:7px;margin:9px 0;font-size:13px"><input id="smooth" type="checkbox"><span data-i18n="smooth">Плавное воспроизведение</span></label>
+<label class="row" style="font-size:13px;margin:6px 0 11px"><span data-i18n="speed">Скорость</span><input id="speed" type="range" min="0.5" max="8" step="0.5" value="2" style="min-width:0;flex:1;margin:0"><output id="rate" style="min-width:36px;text-align:right;color:#08776b;font-weight:650">2×</output></label>
+<div class="pair"><button id="addStep" data-i18n="addStep">＋ Шаг</button><button id="runScript">▶ Выполнить</button></div>
+<div class="hint" id="editNote"></div>
+<div class="hint" data-i18n="scriptHint">Минус — влево, плюс — вправо. «На старт» сохраняет сценарий. Перезагрузка страницы его очищает.</div>
+</div>
+<div class="hint" data-i18n-html="driveHint"></div></section>
+<section><div class="row"><strong data-i18n="tracks">Следы колёс</strong><button class="link" id="clearTracks" data-i18n="clear">Очистить</button></div><div class="tracks" id="tracks"></div></section>
+<details open><summary data-i18n="dims">Размеры, м</summary><div class="dims" id="dims"></div><small id="error"></small></details>
+<details><summary data-i18n="howTitle">Как устроена модель</summary><div class="hint" data-i18n-html="howText"></div></details></aside></main>
+<script>
+/* UI strings. Plain strings or functions for strings with numbers. */
+const I18N={
+ ru:{
+  title:'Манёвр • Геометрия поворота',appName:'Манёвр',appTag:'Геометрия поворота',
+  cell:'1 клетка = 1 м²',zoomOut:'Отдалить',zoomIn:'Приблизить',findCar:'Найти машину',
+  penTitle:'Проведи линию мышью или пальцем. Shift — по горизонтали или вертикали',penOff:'╱ Линия',penOn:'✓ Линия',
+  snap:'Шаг 0,5 м',undo:'↶ Отменить',redo:'↷ Вернуть',undoLineTitle:'Убрать последнюю линию',erase:'Стереть всё',eraseTitle:'Убрать все линии',
+  path:'Путь',heading:'Курс',reset:'↺ На старт',
+  vehicle:'Автомобиль',car0:'Седан · VW Polo',car1:'Городской автобус',car2:'Грузовик без прицепа',car3:'Свои размеры',
+  radius:'Радиус поворота',rearAxle:'Задняя ось',showCircle:'Показать окружность',rays:'Радиусы передних колёс',
+  formula:(b,n)=>'R = '+b+' / tan('+n+'°)',straight:'Движение по прямой',
+  wheelAngle:'Угол колёс',steerAria:'Угол поворота',left:n=>n+'° влево',right:n=>n+'° вправо',ahead:'0° прямо',
+  liveSteer:'Менять угол на ходу',back:'↓ Назад',forward:'↑ Вперёд',stepAria:'Длина шага в сантиметрах',
+  undoMoveTitle:'Отменить движение машины',redoMoveTitle:'Повторить отменённое движение',
+  repeat:'↻ Повторить последние',repeatAria:'Сколько последних движений повторить',of:n=>'из '+n,
+  noMoves:'Пока нет движений',pickN:n=>'Выбери от 1 до '+n,
+  script:'Сценарий',record:'● Запись',stop:'■ Стоп',clear:'Очистить',
+  colNo:'№',colMove:'Ход',colPath:'Путь, см',colAngle:'Угол, °',
+  fwd:'Вперёд',rev:'Назад',segment:'Участок',segments:n=>'участков '+n,
+  moveAria:'Ход',wholeMoveAria:'Ход всего шага',distAria:'Путь в сантиметрах',angleAria:'Угол в градусах',
+  delSegment:'Удалить участок',delStep:'Удалить шаг',dropStep:'Удалить шаг ×',confirmWipe:'Очистить все шаги сценария?',
+  smooth:'Плавное воспроизведение',speed:'Скорость',addStep:'＋ Шаг',run:'▶ Выполнить',
+  playing:(i,n)=>'Шаг '+i+' из '+n,
+  noteRec:'Идёт запись. Управляй машиной, затем нажми «Стоп».',
+  noteBad:'Укажи путь до 100 000 см и целый угол от −40 до 40°.',
+  noteEmpty:'Нажми «Запись» и проедь манёвр или добавь шаг вручную.',
+  noteSteps:n=>'Шагов: '+n+'. «Запись» добавит движения в конец.',
+  scriptHint:'Минус — влево, плюс — вправо. «На старт» сохраняет сценарий. Перезагрузка страницы его очищает.',
+  driveHint:'Верхние кнопки<span class="kbd-only"> или ↑ ↓</span> — удерживай.<br>Нижние — один шаг за нажатие.<span class="kbd-only"><br>← → поворачивают колёса, пробел ставит прямо.</span>',
+  tracks:'Следы колёс',track0:'Перед. Л',track1:'Перед. П',track2:'Заднее Л',track3:'Заднее П',
+  dims:'Размеры, м',dim0:'Длина',dim1:'Ширина',dim2:'Колёсная база',dim3:'Колея',
+  dimsError:'Проверь размеры. База меньше длины, колея меньше ширины. Изменения не применены.',
+  m:'м',cm:'см',howTitle:'Как устроена модель',
+  howText:'«Запись» добавляет в сценарий каждый проезд, включая обратный. Во время записи отмена и возврат меняют и список шагов. После «Стоп» сценарий можно редактировать и запускать с текущей позиции.<br><br>Для быстрого повтора выбери от 1 до 10 последних движений. Кнопка повторяет их один раз из текущего положения с записанными углами и расстояниями. Стрелки показывают порядок от первого к последнему. Точный обратный проезд исключает пару из списка повтора. Отменять повторённые движения можно по одному.<br><br>История хранит пять последних движений. Один шаг или одно удержание считается одним движением. После нового движения вернуть отменённые уже нельзя. Разметка имеет отдельную историю.<br><br>Ползунок задаёт угол условного колеса в центре передней оси. По геометрии Аккермана внутреннее колесо поворачивается сильнее внешнего. Радиус измеряется от центра поворота до середины задней оси. Путь считается по этой же точке, курс — от старта по часовой стрелке.<br><br>Модель без скольжения. Одинаковая колея на обеих осях, свесы равны. Колея, предел угла и размеры автобуса и грузовика условные. При смене модели или размеров движение начинается заново.<br><br>Включи «Линия» и проведи от начала до конца отрезка. Shift выравнивает линию по горизонтали или вертикали. Esc возвращает к перемещению сетки. Линии служат ориентирами, столкновения не рассчитываются. Они сохраняются до закрытия или обновления страницы.<br><br>Перетаскивай сетку для обзора. Масштаб меняется колесом мыши, кнопками или двумя пальцами. «На старт» обнуляет путь и следы, сохраняя угол.'
+ },
+ en:{
+  title:'Maneuver • Turning geometry',appName:'Maneuver',appTag:'Turning geometry',
+  cell:'1 cell = 1 m²',zoomOut:'Zoom out',zoomIn:'Zoom in',findCar:'Find the car',
+  penTitle:'Draw a line with the mouse or a finger. Shift keeps it horizontal or vertical',penOff:'╱ Line',penOn:'✓ Line',
+  snap:'Snap 0.5 m',undo:'↶ Undo',redo:'↷ Redo',undoLineTitle:'Remove the last line',erase:'Clear all',eraseTitle:'Remove all lines',
+  path:'Path',heading:'Heading',reset:'↺ To start',
+  vehicle:'Vehicle',car0:'Sedan · VW Polo',car1:'City bus',car2:'Truck, no trailer',car3:'Custom size',
+  radius:'Turning radius',rearAxle:'Rear axle',showCircle:'Show circle',rays:'Front wheel radii',
+  formula:(b,n)=>'R = '+b+' / tan('+n+'°)',straight:'Moving straight',
+  wheelAngle:'Wheel angle',steerAria:'Steering angle',left:n=>n+'° left',right:n=>n+'° right',ahead:'0° straight',
+  liveSteer:'Steer while moving',back:'↓ Back',forward:'↑ Forward',stepAria:'Step length in centimetres',
+  undoMoveTitle:'Undo the last car move',redoMoveTitle:'Redo the undone move',
+  repeat:'↻ Repeat last',repeatAria:'How many recent moves to repeat',of:n=>'of '+n,
+  noMoves:'No moves yet',pickN:n=>'Choose 1 to '+n,
+  script:'Script',record:'● Record',stop:'■ Stop',clear:'Clear',
+  colNo:'#',colMove:'Move',colPath:'Path, cm',colAngle:'Angle, °',
+  fwd:'Forward',rev:'Back',segment:'Segment',segments:n=>n+' segments',
+  moveAria:'Direction',wholeMoveAria:'Direction of the whole step',distAria:'Path in centimetres',angleAria:'Angle in degrees',
+  delSegment:'Delete segment',delStep:'Delete step',dropStep:'Delete step ×',confirmWipe:'Clear all script steps?',
+  smooth:'Smooth playback',speed:'Speed',addStep:'＋ Step',run:'▶ Run',
+  playing:(i,n)=>'Step '+i+' of '+n,
+  noteRec:'Recording. Drive the car, then press “Stop”.',
+  noteBad:'Enter a path up to 100,000 cm and a whole angle from −40 to 40°.',
+  noteEmpty:'Press “Record” and drive a maneuver, or add a step by hand.',
+  noteSteps:n=>'Steps: '+n+'. “Record” adds moves to the end.',
+  scriptHint:'Minus is left, plus is right. “To start” keeps the script. Reloading the page clears it.',
+  driveHint:'Hold the upper buttons<span class="kbd-only"> or ↑ ↓</span>.<br>The lower buttons move one step per press.<span class="kbd-only"><br>← → turn the wheels, Space sets them straight.</span>',
+  tracks:'Wheel tracks',track0:'Front L',track1:'Front R',track2:'Rear L',track3:'Rear R',
+  dims:'Dimensions, m',dim0:'Length',dim1:'Width',dim2:'Wheelbase',dim3:'Track width',
+  dimsError:'Check the dimensions. Wheelbase must be less than length, track width less than width. Changes were not applied.',
+  m:'m',cm:'cm',howTitle:'How the model works',
+  howText:'“Record” adds every move to the script, reverse moves too. While recording, undo and redo also change the step list. After “Stop” you can edit the script and run it from the current position.<br><br>For a quick repeat, choose 1 to 10 recent moves. The button repeats them once from the current position, with the recorded angles and distances. The arrows show the order from first to last. An exact reverse move removes the pair from the repeat list. You can undo repeated moves one by one.<br><br>History keeps the last five moves. One step or one hold counts as one move. After a new move, undone moves can no longer be redone. Lines have their own history.<br><br>The slider sets the angle of a virtual wheel at the centre of the front axle. With Ackermann geometry the inner wheel turns more than the outer one. The radius is measured from the turn centre to the middle of the rear axle. Path is measured at the same point. Heading is measured from the start, clockwise.<br><br>The model has no slip. Both axles have the same track width, and the front and rear overhangs are equal. Track width, the angle limit and the bus and truck sizes are approximate. Changing the vehicle or its dimensions starts over.<br><br>Turn on “Line” and drag from the start to the end of a segment. Shift keeps the line horizontal or vertical. Esc switches back to moving the grid. Lines are only guides: collisions are not checked. They stay until you close or reload the page.<br><br>Drag the grid to look around. Zoom with the mouse wheel, the buttons or two fingers. “To start” resets the path and tracks but keeps the angle.'
+ }
+};
+function pickLang(){
+ const asked=new URLSearchParams(location.search).get('lang');
+ if(asked==='ru'||asked==='en'){
+  return asked
+ }
+ try{
+  const saved=localStorage.getItem('maneuver.lang');
+  if(saved==='ru'||saved==='en'){
+   return saved
+  }
+ }catch(e){}
+ return (navigator.language||'').toLowerCase().startsWith('ru')?'ru':'en'
+}
+let lang=pickLang(),dimsError=false;
+function t(key,...args){
+ const s=I18N[lang][key];
+ return typeof s==='function'?s(...args):s
+}
+const $=id=>document.getElementById(id),canvas=$('map'),c=canvas.getContext('2d'),pi=Math.PI,models=[[4.39,1.699,2.553,1.46],[12,2.55,6,2.1],[7.6,2.48,4.2,1.94]],colors=['#2563eb','#e54926','#903bd3','#008e75'];
+let L,W,B,T,x,y,h,s,cx,cy,span=30,k,w,a,r,paths,held=0,keys=new Set(),drag=null;
+const decimal=str=>lang==='ru'?str.replace('.',','):str;
+const fmt=(n,d=2)=>decimal(n.toFixed(d)),val=()=>+$('steer').value;
+colors.forEach((col,i)=>{
+ $('tracks').insertAdjacentHTML('beforeend','<label style="--c:'+col+'"><input checked type="checkbox"><i></i><span data-i18n="track'+i+'"></span></label>')
+});
+const checks=[...$('tracks').querySelectorAll('input')];
+checks.forEach((v,i)=>v.onchange=()=>paths[i].push(null));
+for(let i=0;i<4;i++){
+ $('dims').insertAdjacentHTML('beforeend','<label><span data-i18n="dim'+i+'"></span><input type="number" inputmode="decimal" step="0.001" min="0.1" max="30"></label>')
+}
+const inputs=[...$('dims').querySelectorAll('input')];
+function apply(m){[L,W,B,T]=m;inputs.forEach((v,i)=>v.value=m[i]);dimsError=false;$('error').textContent='';reset()}
+inputs.forEach(v=>v.onkeydown=e=>{if(e.key==='Enter')v.blur()});inputs.forEach(v=>v.onchange=()=>{let m=inputs.map(z=>+z.value);if(inputs.some(z=>!z.value||!z.validity.valid)||m[2]>=m[0]||m[3]>=m[1]){dimsError=true;$('error').textContent=t('dimsError');return}$('type').selectedIndex=3;apply(m)});
+$('type').onchange=e=>{apply(models[e.target.selectedIndex]);e.target.blur()};
+const pastMoves=[],futureMoves=[];
+let activeMove=null,sequence=[];
+let draft=[],recording=false,session=0,playback=null;
+const copyParts=list=>list.map(parts=>parts.map(pair=>pair.slice()));
+function updateEditor(){
+ $('smooth').disabled=!!playback;
+ $('runScript').textContent=playback?t('stop'):t('run');
+ if(playback){
+  for(const id of ['record','wipe','addStep'])$(id).disabled=true;
+  $('editRows').inert=true;$('runScript').disabled=false;
+  $('editNote').textContent=t('playing',playback.i+1,playback.steps.length);
+  return
+ }
+ const valid=draft.every(parts=>parts.length&&parts.every(([a,d])=>Number.isInteger(a)&&Math.abs(a)<=40&&Number.isFinite(d)&&d!==0));
+ $('record').textContent=recording?t('stop')+' · '+draft.length:t('record');
+ $('record').setAttribute('aria-pressed',String(recording));
+ $('record').disabled=!recording&&(!valid||!!activeMove);
+ $('wipe').disabled=recording||!draft.length;
+ $('editRows').inert=recording;
+ $('addStep').disabled=recording||!valid;
+ $('runScript').disabled=recording||!valid||!draft.length||!!activeMove;
+ $('editNote').textContent=recording?t('noteRec'):!valid?t('noteBad'):!draft.length?t('noteEmpty'):t('noteSteps',draft.length)
+}
+function groupLabel(i){
+ const parts=draft[i],total=parts.reduce((sum,p)=>sum+Math.abs(p[1]),0);
+ return (Number(i)+1)+'. '+(parts[0][1]<0?t('rev'):t('fwd'))+' · '+(Number.isFinite(total)?fmt(total*100,1):'—')+' '+t('cm')+' · '+t('segments',parts.length)
+}
+function editRow(i,j){
+ const parts=draft[i],multi=parts.length>1;
+ const [angle,d]=parts[j],tag=' data-i="'+i+'" data-j="'+j+'" ';
+ const dir='<select aria-label="'+t('moveAria')+'" data-op="dir"'+tag+'><option value="1">'+t('fwd')+'</option><option value="-1" '+(d<0?'selected':'')+'>'+t('rev')+'</option></select>';
+ return '<div class="erow"><small>'+(multi?j+1:i+1)+'</small>'+(multi?'<small>'+t('segment')+'</small>':dir)+
+ '<input type="number" inputmode="decimal" required min="0.000001" max="100000" step="any" aria-label="'+t('distAria')+'" data-op="dist"'+tag+'value="'+(Number.isFinite(d)?Number((Math.abs(d)*100).toFixed(6)):'')+'">'+
+ '<input type="number" required min="-40" max="40" step="1" aria-label="'+t('angleAria')+'" data-op="angle"'+tag+'value="'+(Number.isFinite(angle)?angle:'')+'">'+
+ '<button class="del" title="'+t(multi?'delSegment':'delStep')+'" data-op="remove"'+tag+'>×</button></div>'
+}
+function paintEditor(open=-1){
+ $('editRows').innerHTML=draft.map((parts,i)=>{
+  if(parts.length===1)return editRow(i,0);
+  const reverse=parts[0][1]<0;
+  return '<details '+(open===i?'open':'')+'><summary id="group'+i+'">'+groupLabel(i)+'</summary>'+
+  '<div class="row"><select data-op="dir" aria-label="'+t('wholeMoveAria')+'" data-i="'+i+'" data-j="0"><option value="1">'+t('fwd')+'</option><option value="-1" '+(reverse?'selected':'')+'>'+t('rev')+'</option></select><button style="flex:none" data-op="drop" data-i="'+i+'">'+t('dropStep')+'</button></div>'+
+  parts.map((p,j)=>editRow(i,j)).join('')+'</details>'
+ }).join('');
+ updateEditor()
+}
+$('record').onclick=()=>{
+ if(recording){
+  held=0;keys.clear();finishMove();recording=false
+ }else{
+  if(activeMove||held||drag||$('record').disabled)return;
+  session++;recording=true
+ }
+ showRepeat()
+};
+$('wipe').onclick=()=>{
+ if(!recording&&draft.length&&window.confirm(t('confirmWipe'))){
+  draft=[];paintEditor()
+ }
+};
+function refreshRecording(){
+ paintEditor();$('editRows').scrollTop=$('editRows').scrollHeight
+}
+$('addStep').onclick=()=>{
+ if(recording)return;
+ draft.push([[val(),$('stepCm').checkValidity()?Number($('stepCm').value)/100:.3]]);
+ paintEditor();$('editRows').scrollTop=$('editRows').scrollHeight
+};
+$('editRows').oninput=e=>{
+ const el=e.target,{op,i,j}=el.dataset;
+ if(!['dir','dist','angle'].includes(op))return;
+
+ const parts=draft[i],pair=parts[j],v=el.valueAsNumber;
+ if(op==='dir'){for(let p of parts)p[1]=Math.abs(p[1])*Number(el.value)}
+ if(op==='dist'){
+  const sign=el.closest('details,.erow').querySelector('select').value;
+  pair[1]=el.validity.valid&&v<=100000?Number(sign)*v/100:NaN;
+ }
+ if(op==='angle')pair[0]=el.validity.valid?v:NaN;
+ if(parts.length>1){
+  $('group'+i).textContent=groupLabel(i)
+ }
+ updateEditor()
+};
+$('editRows').onclick=e=>{
+ const {op,i,j}=e.target.dataset;
+ if(op!=='remove'&&op!=='drop')return;
+
+ if(op==='drop'||draft[i].length===1)draft.splice(+i,1);
+ else draft[i].splice(+j,1);
+ paintEditor(+i)
+};
+function stopPlayback(){
+ playback=null;finishMove();showMoves();draw()
+}
+$('speed').oninput=()=>$('rate').textContent=decimal(String(+$('speed').value))+'×';
+function advance(dt){
+ dt*=Number($('speed').value);
+ const p=playback;
+ if(!p||dt<=0)return;
+ if(p.pause>0){const wait=Math.min(p.pause,dt);p.pause-=wait;dt-=wait;if(dt<=0)return}
+ const parts=p.steps[p.i];
+ if(!activeMove)startMove(Math.sign(parts[0][1]));
+ let budget=dt;
+ while(budget>0&&p.j<parts.length){
+  const [angle,distance]=parts[p.j];
+  $('steer').value=angle;r=B/Math.tan(angle*pi/180);
+  const remaining=Math.abs(distance)-p.done;
+  const length=Math.min(remaining,budget);
+  const pieces=Math.ceil(length/.03);
+  for(let i=0;i<pieces;i++)move(Math.sign(distance)*length/pieces,false);
+  budget-=length;
+  if(length>=remaining){p.j++;p.done=0}else p.done+=length
+ }
+ if(p.j===parts.length){
+  finishMove();
+  if(++p.i===p.steps.length){stopPlayback();return}
+  p.j=0;p.pause=.25;updateEditor()
+ }
+ draw()
+}
+$('runScript').onclick=()=>{
+ if(playback){stopPlayback();return}
+ if($('smooth').checked&&draft.length&&!$('runScript').disabled&&!held&&!drag&&!keys.size){
+  playback={steps:copyParts(draft),i:0,j:0,done:0,pause:0};showMoves();return
+ }
+ if($('smooth').checked)return;
+ if(!draft.length||$('runScript').disabled)return;
+ updateEditor();playBatch(copyParts(draft))
+};
+function lockSteering(){
+ const locked=!!playback||!!activeMove&&!$('liveSteer').checked;
+ $('steer').disabled=locked;
+ for(let a=-40;a<=40;a+=10)$('preset'+a).disabled=locked
+}
+$('liveSteer').onchange=lockSteering;
+function inverse(a,b){
+ return a&&a.length===b.length&&a.every(([angle,d],i)=>{
+  const [other,dist]=b[b.length-1-i];
+  return angle===other&&Math.abs(d+dist)<1e-8
+ })
+}
+function showRepeat(){
+ updateEditor();
+ const n=Number($('repeatN').value),count=sequence.length;
+ const ok=Number.isInteger(n)&&n>=1&&n<=count;
+ $('available').textContent=t('of',count);
+ $('repeatMoves').disabled=!!playback||recording||!ok||!!activeMove;
+ const picked=ok?sequence.slice(-n):sequence;
+ $('repeatInfo').textContent=!count?t('noMoves'):!ok?t('pickN',count): picked.map(parts=>parts[0][1]>0?'↑':'↓').join('  ');
+ $('repeatInfo').title=picked.map(parts=>parts.map(([angle,d])=>(d>0?'↑ ':'↓ ')+fmt(Math.abs(d)*100,1)+' '+t('cm')+' · '+angle+'°').join(', ')).join('\n')
+}
+$('repeatN').oninput=showRepeat;
+$('repeatN').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+$('repeatMoves').onkeydown=e=>{if(e.key==='Enter'&&e.repeat)e.preventDefault()};
+$('repeatMoves').onclick=()=>{
+ const n=Number($('repeatN').value);
+ if(activeMove||held||drag||keys.has('ArrowUp')||keys.has('ArrowDown')||!Number.isInteger(n)||n<1||n>sequence.length)return;
+ playBatch(sequence.slice(-n))
+};
+function playBatch(batch){
+ if(activeMove||held||drag||keys.has('ArrowUp')||keys.has('ArrowDown'))return;
+ if(recording)return;
+ for(const parts of batch){
+  startMove(Math.sign(parts[0][1]));
+  for(const [angle,d] of parts){
+   $('steer').value=angle;r=B/Math.tan(angle*pi/180);
+   const count=Math.ceil(Math.abs(d)/.03);
+   for(let j=0;j<count;j++)move(d/count,false)
+  }
+  finishMove()
+ }
+ showRepeat();draw()
+};
+function vehicleState(){return {x,y,h,s,angle:val()}}
+function showMoves(){
+ for(const id of ['go','back','stepGo','stepBack','liveSteer'])$(id).disabled=!!playback;
+ lockSteering();
+ showRepeat();
+ const n=Math.min(5,pastMoves.length+Number(!!activeMove)),m=futureMoves.length;
+ $('undoMove').disabled=!!playback||!n;$('redoMove').disabled=!!playback||!m;
+ $('undoCount').textContent=n;$('redoCount').textContent=m
+}
+function finishMove(){
+ if(!activeMove)return;
+ const item=activeMove;activeMove=null;
+ item.after=vehicleState();
+ if(recording&&item.parts.length){
+  item.recordSession=session;
+  item.recordStep=item.parts.map(pair=>pair.slice());
+  draft.push(item.recordStep);refreshRecording()
+ }
+ item.previous=sequence;
+ sequence=inverse(sequence.at(-1),item.parts)?sequence.slice(0,-1):[...sequence,item.parts].slice(-10);
+ item.next=sequence;
+ item.trails=paths.map((path,i)=>path.slice(item.start[i]));
+ pastMoves.push(item);if(pastMoves.length>5)pastMoves.shift();
+ showMoves()
+}
+function startMove(dir){
+ if(activeMove?.dir===dir)return;
+ finishMove();futureMoves.length=0;
+ activeMove={dir,parts:[],before:vehicleState(),start:paths.map(p=>p.length)};
+ showMoves()
+}
+function restoreMove(redo){
+ held=0;keys.clear();finishMove();
+ const item=(redo?futureMoves:pastMoves).pop();
+ if(!item)return;
+ (redo?pastMoves:futureMoves).push(item);
+ sequence=redo?item.next:item.previous;
+ if(recording&&item.recordSession===session){
+  if(redo)draft.push(item.recordStep);
+  else if(draft.at(-1)===item.recordStep)draft.pop();
+  refreshRecording()
+ }
+ const state=redo?item.after:item.before;
+ ({x,y,h,s}=state);$('steer').value=state.angle;
+ paths=paths.map((p,i)=>{
+  const prior=p.slice(0,item.start[i]);
+  return redo?prior.concat(item.trails[i]):prior
+ });
+ followVehicle();showMoves();draw()
+}
+$('undoMove').onclick=()=>restoreMove(false);
+$('redoMove').onclick=()=>restoreMove(true);
+function clear(){
+ for(const item of [...pastMoves,...futureMoves]){
+  item.start=[0,0,0,0];item.trails=[[],[],[],[]]
+ }
+ if(activeMove)activeMove.start=[0,0,0,0];
+ paths=[[],[],[],[]];draw()}
+function reset(){playback=null;if(recording){finishMove();recording=false}activeMove=null;sequence=[];pastMoves.length=futureMoves.length=0;showMoves();drag=null;$('length').hidden=true;x=-B/2;y=0;h=s=cx=cy=0;span=30;held=0;keys.clear();clear()}
+$('reset').onclick=reset;$('clearTracks').onclick=clear;
+function steer(n){if(activeMove&&!$('liveSteer').checked)return;$('steer').value=n;draw()}
+for(let i=-40;i<=40;i+=10)$('preset'+i).onclick=()=>steer(i);
+$('steer').oninput=$('rays').onchange=$('guide').onchange=()=>draw();
+const clampSpan=v=>Math.min(90,Math.max(8,v));
+function zoom(f){span=clampSpan(Math.round(span*f));draw()}
+$('plus').onclick=()=>zoom(.8);$('minus').onclick=()=>zoom(1.25);
+$('focusCar').onclick=()=>{[cx,cy]=pt(B/2,0);draw()};
+let drawing=false,lines=[],history=[];
+function cancelDrag(){drag=null;$('length').hidden=true;draw()}
+function togglePen(){
+ drawing=!drawing;
+ $('pen').setAttribute('aria-pressed',String(drawing));
+ $('pen').classList.toggle('on',drawing);
+ $('pen').textContent=t(drawing?'penOn':'penOff');
+ canvas.style.cursor=drawing?'crosshair':'grab';cancelDrag()
+}
+$('pen').onclick=togglePen;
+function undoLine(){if(history.length){let old=history.pop();if(old)lines=old;else lines.pop();cancelDrag()}}
+$('undo').onclick=undoLine;
+$('erase').onclick=()=>{if(lines.length){history.push(lines);lines=[];cancelDrag()}};
+function point(e){
+ const rect=canvas.getBoundingClientRect();
+ let p=[cx+(e.clientX-rect.left-w/2)/k,cy+(e.clientY-rect.top-a/2)/k];
+ if($('snap').checked)p=p.map(z=>Math.round(z*2)/2);
+ if(e.shiftKey&&drag?.start){let j=Math.abs(p[0]-drag.start[0])>Math.abs(p[1]-drag.start[1])?1:0;p[j]=drag.start[j]}
+ return p
+}
+/* Two-finger pinch: zoom and pan so the grid point under the fingers stays under them. */
+const touches=new Map();
+let pinch=null;
+function fingers(){
+ const [p,q]=[...touches.values()],rect=canvas.getBoundingClientRect();
+ return {d:Math.hypot(p[0]-q[0],p[1]-q[1]),mx:(p[0]+q[0])/2-rect.left,my:(p[1]+q[1])/2-rect.top}
+}
+function startPinch(){
+ const f=fingers();
+ pinch={d:Math.max(f.d,1),span,wx:cx+(f.mx-w/2)/k,wy:cy+(f.my-a/2)/k}
+}
+function movePinch(){
+ const f=fingers();
+ span=clampSpan(pinch.span*pinch.d/Math.max(f.d,1));
+ k=w/span;
+ cx=pinch.wx-(f.mx-w/2)/k;
+ cy=pinch.wy-(f.my-a/2)/k;
+ draw()
+}
+function dropTouch(id){
+ touches.delete(id);
+ if(touches.size<2){
+  pinch=null
+ }
+}
+canvas.onwheel=e=>{e.preventDefault();if(!drag)zoom(e.deltaY>0?1.15:.85)};
+canvas.onpointerdown=e=>{
+ if(e.button!==0){
+  return
+ }
+ if(e.pointerType==='touch'){
+  touches.set(e.pointerId,[e.clientX,e.clientY]);
+  if(touches.size===2){
+   canvas.setPointerCapture(e.pointerId);
+   cancelDrag();
+   startPinch();
+   return
+  }
+ }
+ if(drag||pinch)return;
+ canvas.setPointerCapture(e.pointerId);
+ let start=drawing?point(e):null;
+ drag={id:e.pointerId,start,end:start,mx:e.clientX,my:e.clientY,cx,cy};draw()
+};
+canvas.onpointermove=e=>{
+ if(touches.has(e.pointerId)){
+  touches.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pinch&&touches.size===2){
+   movePinch();
+   return
+  }
+ }
+ if(drag?.id!==e.pointerId)return;
+ if(drag.start)drag.end=point(e);
+ else{cx=drag.cx-(e.clientX-drag.mx)/k;cy=drag.cy-(e.clientY-drag.my)/k}
+ draw()
+};
+canvas.onpointerup=e=>{
+ dropTouch(e.pointerId);
+ if(drag?.id!==e.pointerId)return;
+ if(drag.start){let p=point(e),q=drag.start;if(Math.hypot(p[0]-q[0],p[1]-q[1])*k>2){lines.push([q,p]);history.push(null)}}
+ cancelDrag()
+};
+canvas.onlostpointercapture=canvas.onpointercancel=e=>{dropTouch(e.pointerId);if(drag?.id===e.pointerId)cancelDrag()};
+function markings(){
+ $('undo').disabled=!history.length;$('erase').disabled=!lines.length;
+ c.save();c.lineCap='round';
+ for(let [p,q] of lines){line(p,q,'#fff',6);line(p,q,'#394b5e',3.5)}
+ if(drag?.start){
+ let p=drag.start,q=drag.end;
+ line(p,q,'#008779',3);for(let z of [p,q])dot(...z,4,'#008779');
+ let label=$('length');label.hidden=false;
+ label.textContent=fmt(Math.hypot(p[0]-q[0],p[1]-q[1]))+' '+t('m');
+ label.style.left=Math.max(3,Math.min(w-93,w/2+(q[0]-cx)*k+10))+'px';
+ label.style.top=Math.max(3,Math.min(a-34,a/2+(q[1]-cy)*k-38))+'px'
+ }
+ c.restore()
+}
+function pt(u,v){return [x+u*Math.cos(h)-v*Math.sin(h),y+u*Math.sin(h)+v*Math.cos(h)]}
+function wheel(i){return [i<2?B:0,(i%2?1:-1)*T/2]}
+for(const [id,sign] of [['stepBack',-1],['stepGo',1]]){
+ const btn=$(id);
+ btn.oncontextmenu=e=>e.preventDefault();
+ btn.onkeydown=e=>{if(e.key==='Enter'&&e.repeat)e.preventDefault()};
+ btn.onclick=()=>{
+  const field=$('stepCm');
+  if(!field.reportValidity()||drag)return;
+  const d=sign*Number(field.value)/100, count=Math.ceil(Math.abs(d)/.03);
+  finishMove();startMove(sign);
+  for(let i=0;i<count;i++)move(d/count,i===count-1);
+  finishMove()
+ }
+}
+$('stepCm').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+function move(d,render=true){
+if(activeMove){
+ const angle=val(),part=activeMove.parts.at(-1);
+ if(part&&part[0]===angle)part[1]+=d;
+ else activeMove.parts.push([angle,d])
+}
+let dh=d/r,ds=dh?2*r*Math.sin(dh/2):d;
+for(let i=0;i<4;i++)if(checks[i].checked&&!paths[i].at(-1))paths[i].push(pt(...wheel(i)));
+x+=ds*Math.cos(h+dh/2);y+=ds*Math.sin(h+dh/2);h+=dh;s+=Math.abs(d);
+for(let i=0;i<4;i++)if(checks[i].checked)paths[i].push(pt(...wheel(i)));
+followVehicle();if(render)draw()}
+function followVehicle(){let [u,v]=pt(B/2,0);if(Math.abs(u-cx)>span*.38)cx=u-Math.sign(u-cx)*span*.38;if(Math.abs(v-cy)>a/k*.34)cy=v-Math.sign(v-cy)*a/k*.34;
+}
+function line(p,q,color,width=1){c.beginPath();c.moveTo(...p);c.lineTo(...q);c.strokeStyle=color;c.lineWidth=width/k;c.stroke()}
+function box(u,v,l,b,round,col,edge){c.beginPath();c.roundRect(u,v,l,b,round);c.fillStyle=col;c.fill();if(edge){c.strokeStyle=edge;c.lineWidth=1.5/k;c.stroke()}}
+function dot(u,v,size,col){c.beginPath();c.arc(u,v,size/k,0,2*pi);c.fillStyle=col;c.fill()}
+function draw(){
+w=canvas.clientWidth;a=canvas.clientHeight;if(!w||!a)return;let dpi=devicePixelRatio;k=w/span;
+if(canvas.width!==Math.round(w*dpi)||canvas.height!==Math.round(a*dpi)){canvas.width=Math.round(w*dpi);canvas.height=Math.round(a*dpi)}
+c.setTransform(dpi,0,0,dpi,0,0);c.clearRect(0,0,w,a);c.translate(w/2,a/2);c.scale(k,k);c.translate(-cx,-cy);
+let l=cx-span/2,t=cy-a/2/k,b=cy+a/2/k;
+for(let i=Math.ceil(l);i<=l+span;i++)line([i,t],[i,b],i%5?'#dde6ed':'#bdcfdb');
+for(let i=Math.ceil(t);i<=b;i++)line([l,i],[l+span,i],i%5?'#dde6ed':'#bdcfdb');
+markings();let n=val();for(let i=-40;i<=40;i+=10)$('preset'+i).classList.toggle('on',i===n);r=B/Math.tan(n*pi/180);
+const m=' '+I18N[lang].m;
+$('scale').textContent=Math.round(span)+m;$('ang').textContent=(n<0?'← ':'')+Math.abs(n)+'°'+(n>0?' →':'');
+$('rad').textContent=n?fmt(Math.abs(r))+m:'∞';
+$('formula').textContent=n?I18N[lang].formula(fmt(B,3),Math.abs(n)):I18N[lang].straight;
+$('dist').textContent=fmt(s)+m;$('heading').textContent=fmt((h*180/pi%360+360)%360,1)+'°';
+if($('guide').checked){
+c.save();c.setLineDash([6/k,5/k]);if(n){let o=pt(0,r);c.beginPath();c.arc(...o,Math.abs(r),0,2*pi);c.strokeStyle='#599a99';c.lineWidth=1.6/k;c.stroke();line(o,[x,y],'#087c75',1.6);line(o,pt(B,0),'#729eab');c.setLineDash([]);dot(...o,6,'#087c75');dot(...o,2.5,'white');
+if(Math.abs(r)*k>96){let [u,v]=pt(0,r*.58);c.translate(u,v);c.scale(1/k,1/k);c.fillStyle='#096f69';c.beginPath();c.roundRect(-41,-12,82,24,7);c.fill();c.fillStyle='white';c.font='600 12px system-ui';c.textAlign='center';c.fillText('R '+fmt(Math.abs(r))+m,0,4)}
+}else line(pt(-200,0),pt(200,0),'#087c75',1.6);c.restore()}
+paths.forEach((path,i)=>{c.beginPath();let start=true;for(let p of path){if(!p){start=true;continue}if(start)c.moveTo(...p);else c.lineTo(...p);start=false}c.strokeStyle=colors[i];c.lineWidth=2.7/k;c.lineJoin='round';c.stroke()});
+c.save();c.translate(x,y);c.rotate(h);let rear=(B-L)/2,front=rear+L;
+box(rear,-W/2,L,W,W*.19,'#79e0ce','#154457');
+box(rear+L*.19,-W*.36,L*.59,W*.72,W*.12,'#204256');
+box(rear+L*.295,-W*.31,L*.34,W*.62,W*.08,'#b3f4e7');
+for(let sign of [-1,1]){box(front-.16,sign*W*.29-.105,.115,.21,.04,'#fffce0');box(rear+.04,sign*W*.29-.105,.09,.21,.03,'#e94d41')}
+line([B/2-.14,-.2],[B/2+.1,0],'#114456',2);line([B/2+.1,0],[B/2-.14,.2],'#114456',2);
+for(let i=0;i<4;i++){let [u,v]=wheel(i);c.save();c.translate(u,v);if(u)c.rotate(Math.atan(B/(r-v)));box(-.36,-.15,.72,.3,.065,'#102637','#fff');line([-.25,0],[.25,0],colors[i],Math.min(3,k*.14));c.restore()}
+dot(0,0,4,'white');dot(0,0,2.5,'#096f69');c.restore();
+if(n&&$('rays').checked){
+ const center=pt(0,r);c.save();
+ for(let i=0;i<2;i++){
+ let origin=pt(...wheel(i));c.setLineDash([6/k,4/k]);
+ line(origin,center,'#ffffffdd',3.6);line(origin,center,colors[i],2);
+ dot(...origin,3.2,'white');dot(...origin,2.2,colors[i])
+ }
+ dot(...center,6,'#087c75');dot(...center,2.5,'white');c.restore()
+}
+}
+for(let id of ['go','back']){let btn=$(id);btn.onpointerdown=e=>{if(playback)return;e.preventDefault();btn.setPointerCapture(e.pointerId);held=id==='go'?1:-1};btn.onlostpointercapture=btn.onpointercancel=btn.onpointerup=()=>{if(held){held=0;finishMove()}};btn.oncontextmenu=e=>e.preventDefault()}
+window.onkeydown=e=>{
+if(e.target===$('speed')&&e.key.startsWith('Arrow'))return;
+if(playback){if(e.key==='Escape')stopPlayback();return}
+if(e.target.type==='checkbox'&&e.key===' ')return;
+if(e.key==='Escape'){if(drawing)togglePen();else cancelDrag();return}
+if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&e.target.type!=='number'){e.preventDefault();undoLine();return}
+if(e.target.type==='number'||e.target.tagName==='SELECT'||e.ctrlKey||e.altKey||e.metaKey)return;
+if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)){e.preventDefault();if(e.key===' ')steer(0);else if(!e.repeat){keys.add(e.key);if(e.key==='ArrowLeft'||e.key==='ArrowRight')steer(val()+(e.key==='ArrowLeft'?-1:1))}}};
+window.onkeyup=e=>{
+ if(keys.delete(e.key)&&!held&&(e.key==='ArrowUp'||e.key==='ArrowDown'))finishMove()
+};
+window.onblur=()=>{keys.clear();held=0;if(!playback)finishMove()};
+let last=performance.now(),acc=0;
+function tick(now){let dt=Math.min(.05,(now-last)/1000);last=now;
+if(playback){advance(dt);requestAnimationFrame(tick);return}
+let turn=activeMove&&!$('liveSteer').checked?0:keys.has('ArrowRight')-keys.has('ArrowLeft');acc=turn?acc+dt*32:0;if(acc>=1){steer(val()+turn*Math.floor(acc));acc%=1}
+let dir=held||(keys.has('ArrowUp')-keys.has('ArrowDown'));if(dir&&!drag&&dt>0){startMove(dir);move(dir*dt*2)}else if(!dir)finishMove();
+$('go').classList.toggle('on',dir>0);$('back').classList.toggle('on',dir<0);requestAnimationFrame(tick)}
+/* Fill every translated text, then redraw the parts built from code. */
+function setLang(next){
+ lang=next;
+ try{
+  localStorage.setItem('maneuver.lang',lang)
+ }catch(e){}
+ document.documentElement.lang=lang;
+ document.title=t('title');
+ for(const el of document.querySelectorAll('[data-i18n]')){
+  el.textContent=t(el.dataset.i18n)
+ }
+ for(const el of document.querySelectorAll('[data-i18n-html]')){
+  el.innerHTML=t(el.dataset.i18nHtml)
+ }
+ for(const el of document.querySelectorAll('[data-i18n-title]')){
+  el.title=t(el.dataset.i18nTitle)
+ }
+ for(const el of document.querySelectorAll('[data-i18n-aria]')){
+  el.setAttribute('aria-label',t(el.dataset.i18nAria))
+ }
+ for(const btn of document.querySelectorAll('[data-lang]')){
+  btn.classList.toggle('cur',btn.dataset.lang===lang);
+  btn.setAttribute('aria-pressed',String(btn.dataset.lang===lang))
+ }
+ for(let i=-40;i<=40;i+=10){
+  $('preset'+i).title=i?t(i<0?'left':'right',Math.abs(i)):t('ahead')
+ }
+ $('pen').textContent=t(drawing?'penOn':'penOff');
+ $('error').textContent=dimsError?t('dimsError'):'';
+ $('speed').oninput();
+ paintEditor();
+ showMoves();
+ draw()
+}
+for(const btn of document.querySelectorAll('[data-lang]')){
+ btn.onclick=()=>setLang(btn.dataset.lang)
+}
+apply(models[0]);setLang(lang);new ResizeObserver(draw).observe(canvas);requestAnimationFrame(tick);
+</script></html>
