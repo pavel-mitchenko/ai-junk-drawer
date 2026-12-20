@@ -15,7 +15,7 @@ An interactive playground for building intuition about how softmax behaves in la
 - Switch between English and Russian
 ## How to run
  
-Open `index.html` in a browser. That's it. No build, no install, no server.
+Open `public/index.html` in a browser. That's it. No build, no install, no server.
  
 ---
  

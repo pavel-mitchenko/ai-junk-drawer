@@ -4,7 +4,7 @@ This is a subproject. Put any cross-cutting rule (code style, doc style, working
 
 See `README.md` — it covers what the toy does and the limits of the model.
 
-Single-file vanilla HTML/CSS/JS in `index.html`. No external dependencies, no build, no server.
+Single-file vanilla HTML/CSS/JS in `public/index.html`. No external dependencies, no build, no server.
 
 UI in Russian and English:
 

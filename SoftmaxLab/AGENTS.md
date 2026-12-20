@@ -4,6 +4,6 @@ This is a subproject. Put any cross-cutting rule (code style, doc style, working
 
 See `README.md` — it covers what the toy does, the math, and the design choices to leave alone.
 
-Single-file vanilla HTML/CSS/JS in `index.html`. Chart.js 4 via CDN. No build, no server.
+Single-file vanilla HTML/CSS/JS in `public/index.html`. Chart.js 4 via CDN. No build, no server.
 
-`alt-styles/` holds visual variants of the same app; `0.html` mirrors `index.html`.
+`public/alt-styles/` holds visual variants of the same app; `0.html` mirrors `public/index.html`.

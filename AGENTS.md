@@ -10,12 +10,24 @@ It's a junk drawer, but it lives on a public GitHub repo. Be careful what gets c
 
 The repo is published as a **GitHub Pages** site. The entry point is `index.html` in the repo root — that's the landing page Pages serves at the site URL. Anything you put in the root or subfolders is reachable as a public URL.
 
+Some toys are also hosted on a separate server. That server serves **only** each toy's `public/` folder, at `/<Toy>/`, and only for toys it lists explicitly.
+
+## The `public/` folder
+
+Each toy keeps the files a browser needs (HTML, CSS, JS, images, data) in `<Toy>/public/`. The page is `<Toy>/public/index.html`.
+
+Everything else stays outside `public/`: `README.md`, `AGENTS.md`, `.claude/`, prompts, notes, sources, build tools.
+
+- Links inside `public/` must be relative and must not point outside `public/`.
+- On GitHub Pages the toy URL is `/ai-junk-drawer/<Toy>/public/`.
+
 ## Layout
 
 - `index.html` — landing page (Pages entry point).
 - `Experiments/` — sandbox for quick spike pages (e.g. `cors-fetch.html`).
 - `SoftmaxLab/` — a finished sub-toy.
 - `Maneuver/` — a finished sub-toy.
+- `ChatLab/` — work in progress, not moved to `public/` yet.
 
 ## Finished toys
 
@@ -25,6 +37,7 @@ The repo is published as a **GitHub Pages** site. The entry point is `index.html
 ## Conventions
 
 - Plain HTML + vanilla JS + inline `<style>`. No build step, no npm install required.
+- A new toy goes in `<Toy>/public/` from the start (see above).
 - Keep new toys self-contained in a single HTML file when possible.
 - For experiments, prefer `Experiments/<name>.html`.
 - Code comments are always written in English, regardless of the language used in chat.

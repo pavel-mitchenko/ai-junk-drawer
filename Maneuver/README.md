@@ -15,7 +15,7 @@ An interactive 2D simulator of car turning geometry. Use it to study parking and
 
 ## How to run
 
-Open `index.html` in a browser. No build, no server, no external files.
+Open `public/index.html` in a browser. No build, no server, no external files.
 
 The language follows the browser. Switch it in the header, or add `?lang=en` or `?lang=ru` to the URL.
 
