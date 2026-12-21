@@ -19,3 +19,9 @@ Board JSON:
 - Format: `{"version":1,"startingTeam":"blue","cells":[{"word":"...","color":"blue"}, ...]}` with 25 cells, row by row.
 - `validate()` checks it. The counts must be 9 (starting team), 8, 7 neutral, 1 black.
 - The instructions for the AI chat describe the same format. Change both together.
+
+Share link:
+
+- The link is the page URL with `?data=`: the board JSON as base64url (UTF-8, no padding). Marks go in an extra `done` array of cell indexes.
+- `loadShared()` reads it on page load, saves the game and removes `data` from the URL.
+- It asks before it replaces a game that is already open.

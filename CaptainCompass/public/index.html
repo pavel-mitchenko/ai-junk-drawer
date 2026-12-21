@@ -246,6 +246,7 @@ dialog::backdrop { background: #0009; }
   <p class="hint" data-i18n="hint">Карточка — отметить отгаданной. Счётчик синих или красных — оставить только эту команду.</p>
   <div class="tools">
     <button id="reset" type="button" data-i18n="reset">Снять отметки</button>
+    <button id="share" type="button" data-i18n="shareLink">Копировать ссылку</button>
     <button id="export" type="button" data-i18n="exportJson">Копировать JSON</button>
   </div>
   <div id="status" role="status" class="subtle"></div>
@@ -307,6 +308,7 @@ const I18N = {
     hint: 'Карточка — отметить отгаданной. Счётчик синих или красных — оставить только эту команду.',
     reset: 'Снять отметки',
     exportJson: 'Копировать JSON',
+    shareLink: 'Копировать ссылку',
     agentTitle: 'Поле по фотографиям',
     copyInstructions: 'Копировать инструкцию',
     agentIntro: 'Отправь инструкцию и два фото (карту цветов и расклад слов) в чат с ИИ. Ответ вставь в «Новую партию».',
@@ -325,6 +327,11 @@ const I18N = {
     statusReset: 'Отметки сняты.',
     statusCopied: 'JSON скопирован.',
     statusCopyFailed: 'Не удалось скопировать JSON.',
+    statusLinkCopied: 'Ссылка на партию скопирована. Отправь её другому капитану.',
+    statusLinkFailed: 'Не удалось скопировать ссылку.',
+    statusShared: 'Партия открыта по ссылке. Сверь цвета с картой перед игрой.',
+    statusBadLink: 'В ссылке нет корректной партии.',
+    confirmReplace: 'Заменить текущую партию партией из ссылки?',
     countAria: (label, left, all) => label + ': ' + left + ' из ' + all + '. Фильтр команды',
     cellAria: (word, label, marked) => word + ', ' + label + ', ' + (marked ? 'отгадана' : 'не отгадана'),
     cellFiltered: 'Скрытая карточка',
@@ -361,6 +368,7 @@ const I18N = {
     hint: 'Tap a card to mark it as guessed. Tap the blue or red counter to show only that team.',
     reset: 'Clear marks',
     exportJson: 'Copy JSON',
+    shareLink: 'Copy link',
     agentTitle: 'Board from photos',
     copyInstructions: 'Copy instructions',
     agentIntro: 'Send the instructions and two photos (the color key and the word layout) to an AI chat. Paste the reply into "New game".',
@@ -379,6 +387,11 @@ const I18N = {
     statusReset: 'Marks cleared.',
     statusCopied: 'JSON copied.',
     statusCopyFailed: 'Could not copy the JSON.',
+    statusLinkCopied: 'Link to the game copied. Send it to the other captain.',
+    statusLinkFailed: 'Could not copy the link.',
+    statusShared: 'Game opened from the link. Check the colors against the key before playing.',
+    statusBadLink: 'The link has no valid game.',
+    confirmReplace: 'Replace the current game with the game from the link?',
     countAria: (label, left, all) => label + ': ' + left + ' of ' + all + '. Team filter',
     cellAria: (word, label, marked) => word + ', ' + label + ', ' + (marked ? 'guessed' : 'not guessed'),
     cellFiltered: 'Hidden card',
@@ -501,6 +514,74 @@ let demo = true;
 let hideKnown = true;
 let focusTeam = null;
 
+// Share link: the game as base64url JSON (UTF-8) in the ?data= parameter.
+function encodeShare(o) {
+  const bytes = new TextEncoder().encode(JSON.stringify(o));
+  let binary = '';
+  bytes.forEach(b => {
+    binary += String.fromCharCode(b);
+  });
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeShare(str) {
+  // Accept plain base64 too. A "+" in a query string arrives as a space.
+  const base64 = str.replace(/[ -]/g, '+').replace(/_/g, '/');
+  const bytes = Uint8Array.from(atob(base64), ch => ch.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+function isMark(n) {
+  return Number.isInteger(n) && n >= 0 && n < 25;
+}
+
+function shareUrl() {
+  const payload = { ...game };
+  if (done.size) {
+    payload.done = [...done].sort((a, b) => a - b);
+  }
+  const url = new URL(location.href);
+  url.search = '';
+  url.hash = '';
+  url.searchParams.set('data', encodeShare(payload));
+  return url.toString();
+}
+
+// Open the game from ?data=, then drop the parameter, so a reload does not
+// load it again over newer marks. Returns the key of a status message or null.
+function loadShared() {
+  const data = new URLSearchParams(location.search).get('data');
+  if (!data) {
+    return null;
+  }
+  const url = new URL(location.href);
+  url.searchParams.delete('data');
+  history.replaceState(null, '', url);
+  let shared = null;
+  let marks = [];
+  try {
+    const parsed = decodeShare(data);
+    shared = validate(parsed);
+    marks = Array.isArray(parsed.done) ? parsed.done.filter(isMark) : [];
+  } catch (e) {
+    return 'statusBadLink';
+  }
+  const sameGame = !demo && JSON.stringify(shared) === JSON.stringify(game);
+  if (sameGame && !marks.length) {
+    // Already open; keep the marks made here.
+    return null;
+  }
+  if (!demo && !sameGame && !confirm(t('confirmReplace'))) {
+    return null;
+  }
+  game = shared;
+  demo = false;
+  done = new Set(marks);
+  focusTeam = null;
+  save();
+  return 'statusShared';
+}
+
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(STATE_KEY));
@@ -510,7 +591,7 @@ function load() {
     const savedGame = saved.demo ? example() : validate(saved.game);
     game = savedGame;
     demo = !!saved.demo;
-    done = new Set((saved.done || []).filter(n => Number.isInteger(n) && n >= 0 && n < 25));
+    done = new Set((saved.done || []).filter(isMark));
     hideKnown = saved.hideKnown !== false;
   } catch (e) {
     // Broken or blocked storage: start with the example.
@@ -739,6 +820,11 @@ $('reset').onclick = () => {
   $('status').textContent = t('statusReset');
 };
 
+$('share').onclick = async () => {
+  const ok = await copyText(shareUrl());
+  $('status').textContent = ok ? t('statusLinkCopied') : t('statusLinkFailed');
+};
+
 $('export').onclick = async () => {
   const ok = await copyText(jsonText(game));
   $('status').textContent = ok ? t('statusCopied') : t('statusCopyFailed');
@@ -752,7 +838,11 @@ $('copyInstructions').onclick = async () => {
 };
 
 load();
+const sharedStatus = loadShared();
 applyLang();
+if (sharedStatus) {
+  $('status').textContent = t(sharedStatus);
+}
 </script>
 </body>
 </html>
