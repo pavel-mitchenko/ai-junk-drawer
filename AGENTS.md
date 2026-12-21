@@ -27,12 +27,14 @@ Everything else stays outside `public/`: `README.md`, `AGENTS.md`, `.claude/`, p
 - `Experiments/` — sandbox for quick spike pages (e.g. `cors-fetch.html`).
 - `SoftmaxLab/` — a finished sub-toy.
 - `Maneuver/` — a finished sub-toy.
+- `CaptainCompass/` — a finished sub-toy.
 - `ChatLab/` — work in progress, not moved to `public/` yet.
 
 ## Finished toys
 
 - **SoftmaxLab** (`SoftmaxLab/`) — softmax visualization sub-toy.
 - **Maneuver** (`Maneuver/`) — car turning geometry simulator.
+- **CaptainCompass** (`CaptainCompass/`) — captain's helper for a team word game on a 5×5 board.
 
 ## Conventions
 
