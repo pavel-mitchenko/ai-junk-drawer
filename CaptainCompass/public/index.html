@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111827">
-<title>Компас капитана</title>
+<title>Компас капитана — помощник для Codenames</title>
 <style>
 :root {
   color-scheme: dark;
@@ -142,21 +142,17 @@ button.primary { background: #e5f1ff; color: #10243a; border-color: #e5f1ff; }
 /* Long words get a smaller font so they do not break in the middle. */
 .cell .word.long { font-size: .86em; }
 .cell .word.longer { font-size: .74em; }
-.cell.covered {
-  background: #263347;
-  color: #8291a7;
-  border: 2px solid #3b4a60;
-  box-shadow: inset 0 0 0 3px #202d3f;
-  animation: turn .19s ease-out;
-}
-.cell.covered .back { font-size: clamp(16px, 3vw, 26px); font-weight: 400; line-height: 1; }
-.cell.filtered { background: #1b283a; border-color: #2b3a4e; box-shadow: none; color: #40516a; cursor: default; animation: none; }
+/* A guessed card turned face down: the word is gone, the color stays. */
+.cell.turned { animation: turn .19s ease-out; }
+.cell .back { font-size: clamp(16px, 3vw, 26px); font-weight: 400; line-height: 1; opacity: .75; }
+/* A card hidden by the team filter. */
+.cell.filtered { background: #1b283a; border-color: #2b3a4e; color: #40516a; cursor: default; }
 @keyframes turn {
   from { transform: rotateY(80deg); }
   to { transform: rotateY(0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cell.covered { animation: none; }
+  .cell.turned { animation: none; }
 }
 
 .tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
@@ -225,7 +221,7 @@ dialog::backdrop { background: #0009; }
 <header>
   <div>
     <h1 data-i18n="title">Компас капитана</h1>
-    <p class="subtle" data-i18n="tagline">Все слова и цвета на одном поле</p>
+    <p class="subtle" data-i18n="tagline">Шпаргалка капитана для Codenames («Кодовые имена»)</p>
   </div>
   <div class="actions">
     <div class="langs" role="group" aria-label="Language">
@@ -296,8 +292,9 @@ dialog::backdrop { background: #0009; }
 // All UI strings. Add every new key to both languages.
 const I18N = {
   ru: {
+    pageTitle: 'Компас капитана — помощник для Codenames',
     title: 'Компас капитана',
-    tagline: 'Все слова и цвета на одном поле',
+    tagline: 'Шпаргалка капитана для Codenames («Кодовые имена»)',
     newGame: 'Новая партия',
     boardAria: 'Игровое поле',
     gridAria: 'Поле из 25 слов',
@@ -331,7 +328,7 @@ const I18N = {
     countAria: (label, left, all) => label + ': ' + left + ' из ' + all + '. Фильтр команды',
     cellAria: (word, label, marked) => word + ', ' + label + ', ' + (marked ? 'отгадана' : 'не отгадана'),
     cellFiltered: 'Скрытая карточка',
-    cellCovered: 'Отгаданная карточка. Нажми, чтобы вернуть слово',
+    cellTurned: label => 'Отгаданная карточка, ' + label + '. Нажми, чтобы вернуть слово',
     errMatrix: 'words и colors должны быть матрицами 5×5.',
     errVersion: 'Нужен объект JSON с version: 1.',
     errTeam: 'startingTeam должен быть blue или red.',
@@ -339,9 +336,9 @@ const I18N = {
     errCell: n => 'Ошибка в клетке ' + n + ': нужны word и допустимый color.',
     errCounts: found => 'Неверные количества: ' + found + '. Нужны 9/8/7/1.',
     exampleNote: 'Пример полного валидного JSON (только образец формата; используй слова и цвета с фотографий пользователя):',
-    instructions: `Твоя задача — подготовить JSON для помощника капитана по двум фотографиям пользователя.
+    instructions: `Твоя задача — подготовить JSON для помощника капитана в настольной игре Codenames («Кодовые имена») по двум фотографиям пользователя.
 
-1. Первая фотография — карта цветов 5×5. Распознай 25 цветов в порядке строк: слева направо, сверху вниз. blue — синий, red — красный, neutral — бежевый/жёлтый/нейтральный, black — чёрный (крест/убийца).
+1. Первая фотография — карта-ключ с цветами 5×5. Распознай 25 цветов в порядке строк: слева направо, сверху вниз. blue — синий, red — красный, neutral — бежевый/жёлтый/нейтральный, black — чёрный (крест/убийца).
 2. Вторая фотография — расклад слов 5×5. Распознай каждое слово по его фактическому положению в том же порядке, не сортируй и не заменяй слова. Не считай перевёрнутую надпись отдельной карточкой.
 3. Проверь ориентацию фотографий. Рассмотри повороты карты цветов на 0°, 90°, 180° и 270° относительно расклада слов. Не угадывай ориентацию по смыслу слов или цветам. До выдачи JSON обязательно получи подтверждение пользователя. Задавай только один короткий вопрос за раз в формате «СЛОВО — [цвет] клетка [положение]. Верно?», например: «ГОРН — красная клетка в верхнем левом углу. Верно?» Используй реальное слово с фотографии и предполагаемый цвет, выбирая прежде всего угол, по которому можно однозначно определить поворот. Если угловой клетки недостаточно, выбери другую различающую клетку и укажи её положение. Не пиши вступлений, объяснений, вариантов с градусами и повторов вопроса. Если ответ «нет» или подтверждение не исключает остальные возможные повороты, задай следующий такой же короткий вопрос, пока ориентация не станет однозначной. Исправь ориентацию цветов при сопоставлении в JSON: на сайте нет поворота поля.
 4. Сопоставь слова с цветами позиция к позиции. Определи startingTeam: blue или red. Команда первого хода имеет 9 клеток, другая 8; нейтральных 7, чёрная 1. Сверь с индикаторами на карте. Если распознавание неоднозначно или количества не сходятся, запроси уточнение вместо выдумывания.
@@ -349,8 +346,9 @@ const I18N = {
 6. Пользователь вставляет JSON в «Новая партия» → «Открыть поле». Перед игрой он сверяет цвета.`,
   },
   en: {
+    pageTitle: "Captain's Compass — a Codenames helper",
     title: "Captain's Compass",
-    tagline: 'All words and colors on one board',
+    tagline: 'A spymaster\'s cheat sheet for Codenames',
     newGame: 'New game',
     boardAria: 'Game board',
     gridAria: 'Board of 25 words',
@@ -384,7 +382,7 @@ const I18N = {
     countAria: (label, left, all) => label + ': ' + left + ' of ' + all + '. Team filter',
     cellAria: (word, label, marked) => word + ', ' + label + ', ' + (marked ? 'guessed' : 'not guessed'),
     cellFiltered: 'Hidden card',
-    cellCovered: 'Guessed card. Tap to show the word again',
+    cellTurned: label => 'Guessed card, ' + label + '. Tap to show the word again',
     errMatrix: 'words and colors must be 5×5 matrices.',
     errVersion: 'A JSON object with version: 1 is required.',
     errTeam: 'startingTeam must be blue or red.',
@@ -392,7 +390,7 @@ const I18N = {
     errCell: n => 'Error in cell ' + n + ': word and a valid color are required.',
     errCounts: found => 'Wrong counts: ' + found + '. Required: 9/8/7/1.',
     exampleNote: 'Example of a complete valid JSON (format sample only; use the words and colors from the user\'s photos):',
-    instructions: `Your task is to prepare JSON for the captain's helper from two photos sent by the user.
+    instructions: `Your task is to prepare JSON for a spymaster's helper for the board game Codenames from two photos sent by the user.
 
 1. The first photo is the 5×5 color key. Read the 25 colors row by row: left to right, top to bottom. blue is blue, red is red, neutral is beige/yellow/neutral, black is black (the cross/assassin).
 2. The second photo is the 5×5 layout of word cards. Read each word at its actual position in the same order. Do not sort or replace words. Do not count the upside-down copy of a word as a separate card.
@@ -563,18 +561,18 @@ function renderBoard() {
   game.cells.forEach((c, i) => {
     const marked = done.has(i);
     const filtered = focusTeam !== null && c.color !== focusTeam;
-    const covered = filtered || (hideKnown && marked);
+    const turned = !filtered && hideKnown && marked;
     const b = document.createElement('button');
     b.type = 'button';
     b.setAttribute('aria-pressed', marked);
-    if (covered) {
-      b.className = 'cell covered' + (filtered ? ' filtered' : '');
+    if (filtered || turned) {
+      b.className = filtered ? 'cell filtered' : 'cell turned ' + c.color;
       const back = document.createElement('span');
       back.className = 'back';
-      back.textContent = filtered ? '·' : '◇';
+      back.textContent = filtered ? '·' : '✓';
       back.setAttribute('aria-hidden', 'true');
       b.append(back);
-      b.setAttribute('aria-label', filtered ? t('cellFiltered') : t('cellCovered'));
+      b.setAttribute('aria-label', filtered ? t('cellFiltered') : t('cellTurned', t('labels')[c.color]));
     } else {
       b.className = 'cell ' + c.color + (marked ? ' done' : '');
       b.setAttribute('aria-label', t('cellAria', c.word, t('labels')[c.color], marked));
@@ -617,7 +615,7 @@ function render() {
 // Fill static texts, then redraw everything that is built in code.
 function applyLang() {
   document.documentElement.lang = lang;
-  document.title = t('title');
+  document.title = t('pageTitle');
   document.querySelectorAll('[data-i18n]').forEach(el => {
     el.textContent = t(el.dataset.i18n);
   });
