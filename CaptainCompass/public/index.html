@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>Компас капитана</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #111827;
+  --panel: #1b2638;
+  --line: #354258;
+  --muted: #aab8ca;
+  --ink: #f4f8ff;
+  --blue: #1d609d;
+  --red: #9f3c42;
+  --neutral: #bca77d;
+  --black: #23242b;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 70% 0, #223858 0, transparent 50%), var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+main { max-width: 1000px; margin: auto; padding: 28px 20px 50px; }
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 26px;
+}
+h1 { font-size: clamp(23px, 4vw, 36px); line-height: 1.12; margin: 0; letter-spacing: -.04em; }
+h2 { font-size: 20px; margin: 0; }
+p { margin: 8px 0; color: var(--muted); }
+button, textarea { font: inherit; }
+button {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 14px;
+  background: #24344a;
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 650;
+}
+button:focus-visible, textarea:focus-visible, summary:focus-visible, input:focus-visible {
+  outline: 3px solid #70bafa;
+  outline-offset: 3px;
+}
+button.primary { background: #e5f1ff; color: #10243a; border-color: #e5f1ff; }
+/* Hover only where a real pointer exists, so it does not stick after a tap. */
+@media (hover: hover) {
+  button:hover { filter: brightness(1.13); }
+  .cell.filtered:hover { filter: none; }
+}
+[hidden] { display: none !important; }
+
+.actions { display: flex; align-items: center; gap: 10px; }
+.langs { display: flex; gap: 2px; border: 1px solid var(--line); border-radius: 10px; padding: 2px; }
+.langs button { border: 0; background: transparent; color: var(--muted); padding: 6px 9px; font-size: 12px; border-radius: 7px; }
+.langs button[aria-pressed="true"] { background: #31435e; color: var(--ink); }
+
+.panel {
+  background: rgba(27, 38, 56, .86);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+  margin: 15px 0;
+}
+.topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 100px;
+  padding: 6px 10px;
+  background: #31435e;
+}
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+
+.counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 16px 0; }
+.count {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: left;
+}
+.count span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.count strong { font-size: 21px; color: var(--ink); line-height: 1.2; }
+.count i { height: 5px; border-radius: 4px; display: block; margin-bottom: 4px; }
+.count.team { cursor: pointer; background: #18263a; font-weight: 600; transition: background .15s, border-color .15s; }
+.count.team[aria-pressed="true"] {
+  border-color: var(--team-color);
+  background: #30425a;
+  box-shadow: inset 0 0 0 1px var(--team-color);
+}
+.count.team i { background: var(--team-color); }
+
+.board-options { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; min-height: 30px; }
+.board-options label { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.board-options input { width: 18px; height: 18px; margin: 0; accent-color: #70bafa; }
+.board-options button { padding: 5px 10px; font-size: 12px; }
+
+.board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+.cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  aspect-ratio: 1.28;
+  min-height: 63px;
+  padding: 6px 3px;
+  border: 2px solid #ffffff20;
+  border-radius: 9px;
+  overflow: hidden;
+  text-align: center;
+  font-size: clamp(10px, 2.4vw, 21px);
+  line-height: 1.12;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+.cell.blue { background: var(--blue); }
+.cell.red { background: var(--red); }
+.cell.neutral { background: var(--neutral); color: #242016; }
+.cell.black { background: var(--black); border-color: #7c8390; }
+.cell .indicator { font-size: 12px; line-height: 1; margin-bottom: 5px; opacity: .8; }
+.cell.done { opacity: .42; }
+.cell.done .word { text-decoration: line-through; }
+/* Long words get a smaller font so they do not break in the middle. */
+.cell .word.long { font-size: .86em; }
+.cell .word.longer { font-size: .74em; }
+.cell.covered {
+  background: #263347;
+  color: #8291a7;
+  border: 2px solid #3b4a60;
+  box-shadow: inset 0 0 0 3px #202d3f;
+  animation: turn .19s ease-out;
+}
+.cell.covered .back { font-size: clamp(16px, 3vw, 26px); font-weight: 400; line-height: 1; }
+.cell.filtered { background: #1b283a; border-color: #2b3a4e; box-shadow: none; color: #40516a; cursor: default; animation: none; }
+@keyframes turn {
+  from { transform: rotateY(80deg); }
+  to { transform: rotateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cell.covered { animation: none; }
+}
+
+.tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.tools button { font-size: 13px; }
+.hint, .subtle { font-size: 13px; color: var(--muted); }
+#status { min-height: 1.5em; }
+
+summary { cursor: pointer; font-weight: 700; margin-top: 12px; }
+.instructions, .example {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 320px;
+  overflow: auto;
+  margin: 10px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #0e1725;
+}
+.instructions { font: 14px/1.6 system-ui, sans-serif; }
+.example { font: 12px/1.5 ui-monospace, monospace; color: #d9e8f8; }
+
+textarea {
+  width: 100%;
+  min-height: 230px;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid #49566b;
+  border-radius: 10px;
+  background: #0e1725;
+  color: #e5edf8;
+  font: 13px/1.5 ui-monospace, monospace;
+}
+dialog {
+  width: min(640px, calc(100% - 24px));
+  max-height: 90vh;
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--ink);
+}
+dialog::backdrop { background: #0009; }
+.error { color: #ffb5af; min-height: 1.4em; font-size: 14px; }
+
+@media (max-width: 550px) {
+  main { padding: 16px 9px 35px; }
+  header { padding: 0 6px; margin-bottom: 14px; }
+  .panel { padding: 10px; border-radius: 13px; }
+  .board { gap: 4px; }
+  .cell { aspect-ratio: .96; min-height: 58px; padding: 6px 1px; }
+  .counts { gap: 4px; margin: 12px 0; }
+  .count { font-size: 10px; padding: 6px; }
+  .count strong { font-size: 17px; }
+  button { padding: 9px 10px; }
+  .tools { gap: 5px; }
+  dialog { padding: 14px; }
+  /* 16px stops iOS Safari from zooming the page when the field gets focus. */
+  textarea { font-size: 16px; min-height: 180px; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1 data-i18n="title">Компас капитана</h1>
+    <p class="subtle" data-i18n="tagline">Все слова и цвета на одном поле</p>
+  </div>
+  <div class="actions">
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-lang="ru">RU</button>
+      <button type="button" data-lang="en">EN</button>
+    </div>
+    <button class="primary" id="new" type="button" data-i18n="newGame">Новая партия</button>
+  </div>
+</header>
+
+<section class="panel" data-i18n-aria="boardAria">
+  <div class="topline">
+    <h2 id="boardTitle"></h2>
+    <span class="pill" id="first"></span>
+  </div>
+  <div class="counts" id="counts"></div>
+  <div class="board-options">
+    <label><input id="hideKnown" type="checkbox" checked><span data-i18n="hideKnown">Скрыть отгаданные</span></label>
+    <button id="showAll" type="button" hidden data-i18n="showAll">Показать все</button>
+  </div>
+  <div class="board" id="board" role="group" data-i18n-aria="gridAria"></div>
+  <p class="hint" data-i18n="hint">Карточка — отметить отгаданной. Счётчик синих или красных — оставить только эту команду.</p>
+  <div class="tools">
+    <button id="reset" type="button" data-i18n="reset">Снять отметки</button>
+    <button id="export" type="button" data-i18n="exportJson">Копировать JSON</button>
+  </div>
+  <div id="status" role="status" class="subtle"></div>
+</section>
+
+<section class="panel">
+  <div class="topline">
+    <h2 data-i18n="agentTitle">Поле по фотографиям</h2>
+    <button id="copyInstructions" type="button" data-i18n="copyInstructions">Копировать инструкцию</button>
+  </div>
+  <p data-i18n="agentIntro">Отправь инструкцию и два фото (карту цветов и расклад слов) в чат с ИИ. Ответ вставь в «Новую партию».</p>
+  <details>
+    <summary data-i18n="instructionsSummary">Текст инструкции</summary>
+    <div class="instructions" id="instructions"></div>
+  </details>
+  <details>
+    <summary data-i18n="sampleSummary">Пример JSON</summary>
+    <pre class="example" id="sample"></pre>
+  </details>
+  <p class="subtle" data-i18n="privacy">Страница ничего не отправляет на сервер. Партия хранится в браузере.</p>
+</section>
+</main>
+
+<dialog id="importDialog">
+  <form id="importForm">
+    <div class="topline">
+      <h2 data-i18n="newGame">Новая партия</h2>
+      <button type="button" id="close" data-i18n-aria="close">✕</button>
+    </div>
+    <p data-i18n="importIntro">Вставь JSON, полученный от ИИ.</p>
+    <textarea id="json" data-i18n-aria="jsonAria" spellcheck="false" placeholder='{"version":1,"startingTeam":"blue","cells":[...]}'></textarea>
+    <div id="error" class="error" role="alert"></div>
+    <div class="tools">
+      <button type="submit" class="primary" data-i18n="openBoard">Открыть поле</button>
+      <button type="button" id="loadExample" data-i18n="loadExample">Вставить пример</button>
+      <button type="button" id="cancel" data-i18n="cancel">Отмена</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+'use strict';
+
+// All UI strings. Add every new key to both languages.
+const I18N = {
+  ru: {
+    title: 'Компас капитана',
+    tagline: 'Все слова и цвета на одном поле',
+    newGame: 'Новая партия',
+    boardAria: 'Игровое поле',
+    gridAria: 'Поле из 25 слов',
+    demoTitle: 'Пример партии',
+    currentTitle: 'Текущая партия',
+    starts: { blue: 'Синие начинают', red: 'Красные начинают' },
+    labels: { blue: 'Синие', red: 'Красные', neutral: 'Нейтральные', black: 'Чёрная' },
+    hideKnown: 'Скрыть отгаданные',
+    showAll: 'Показать все',
+    hint: 'Карточка — отметить отгаданной. Счётчик синих или красных — оставить только эту команду.',
+    reset: 'Снять отметки',
+    exportJson: 'Копировать JSON',
+    agentTitle: 'Поле по фотографиям',
+    copyInstructions: 'Копировать инструкцию',
+    agentIntro: 'Отправь инструкцию и два фото (карту цветов и расклад слов) в чат с ИИ. Ответ вставь в «Новую партию».',
+    instructionsSummary: 'Текст инструкции',
+    sampleSummary: 'Пример JSON',
+    privacy: 'Страница ничего не отправляет на сервер. Партия хранится в браузере.',
+    close: 'Закрыть',
+    importIntro: 'Вставь JSON, полученный от ИИ.',
+    jsonAria: 'JSON партии',
+    openBoard: 'Открыть поле',
+    loadExample: 'Вставить пример',
+    cancel: 'Отмена',
+    copied: 'Скопировано',
+    copyManually: 'Скопируй текст вручную:',
+    statusLoaded: 'Партия загружена. Сверь цвета с картой перед игрой.',
+    statusReset: 'Отметки сняты.',
+    statusCopied: 'JSON скопирован.',
+    statusCopyFailed: 'Не удалось скопировать JSON.',
+    countAria: (label, left, all) => label + ': ' + left + ' из ' + all + '. Фильтр команды',
+    cellAria: (word, label, marked) => word + ', ' + label + ', ' + (marked ? 'отгадана' : 'не отгадана'),
+    cellFiltered: 'Скрытая карточка',
+    cellCovered: 'Отгаданная карточка. Нажми, чтобы вернуть слово',
+    errMatrix: 'words и colors должны быть матрицами 5×5.',
+    errVersion: 'Нужен объект JSON с version: 1.',
+    errTeam: 'startingTeam должен быть blue или red.',
+    errCells: 'В cells должно быть ровно 25 карточек.',
+    errCell: n => 'Ошибка в клетке ' + n + ': нужны word и допустимый color.',
+    errCounts: found => 'Неверные количества: ' + found + '. Нужны 9/8/7/1.',
+    exampleNote: 'Пример полного валидного JSON (только образец формата; используй слова и цвета с фотографий пользователя):',
+    instructions: `Твоя задача — подготовить JSON для помощника капитана по двум фотографиям пользователя.
+
+1. Первая фотография — карта цветов 5×5. Распознай 25 цветов в порядке строк: слева направо, сверху вниз. blue — синий, red — красный, neutral — бежевый/жёлтый/нейтральный, black — чёрный (крест/убийца).
+2. Вторая фотография — расклад слов 5×5. Распознай каждое слово по его фактическому положению в том же порядке, не сортируй и не заменяй слова. Не считай перевёрнутую надпись отдельной карточкой.
+3. Проверь ориентацию фотографий. Рассмотри повороты карты цветов на 0°, 90°, 180° и 270° относительно расклада слов. Не угадывай ориентацию по смыслу слов или цветам. До выдачи JSON обязательно получи подтверждение пользователя. Задавай только один короткий вопрос за раз в формате «СЛОВО — [цвет] клетка [положение]. Верно?», например: «ГОРН — красная клетка в верхнем левом углу. Верно?» Используй реальное слово с фотографии и предполагаемый цвет, выбирая прежде всего угол, по которому можно однозначно определить поворот. Если угловой клетки недостаточно, выбери другую различающую клетку и укажи её положение. Не пиши вступлений, объяснений, вариантов с градусами и повторов вопроса. Если ответ «нет» или подтверждение не исключает остальные возможные повороты, задай следующий такой же короткий вопрос, пока ориентация не станет однозначной. Исправь ориентацию цветов при сопоставлении в JSON: на сайте нет поворота поля.
+4. Сопоставь слова с цветами позиция к позиции. Определи startingTeam: blue или red. Команда первого хода имеет 9 клеток, другая 8; нейтральных 7, чёрная 1. Сверь с индикаторами на карте. Если распознавание неоднозначно или количества не сходятся, запроси уточнение вместо выдумывания.
+5. После подтверждения ориентации ответь пользователю только одним валидным JSON: без вступления, пояснений, комментариев и текста после него. Если чат поддерживает блоки кода, оформи весь JSON как один блок кода с языком json, чтобы пользователь мог скопировать его одной кнопкой. Иначе отправь чистый JSON. Формат: объект {"version":1,"startingTeam":"blue","cells":[{"word":"СЛОВО","color":"blue"}, ...]}. В cells ровно 25 объектов, построчно, без дополнительных полей. Допустимые цвета: blue, red, neutral, black. startingTeam — blue или red. Не подбирай подсказки, только оцифруй поле, если пользователь не попросил отдельно.
+6. Пользователь вставляет JSON в «Новая партия» → «Открыть поле». Перед игрой он сверяет цвета.`,
+  },
+  en: {
+    title: "Captain's Compass",
+    tagline: 'All words and colors on one board',
+    newGame: 'New game',
+    boardAria: 'Game board',
+    gridAria: 'Board of 25 words',
+    demoTitle: 'Example game',
+    currentTitle: 'Current game',
+    starts: { blue: 'Blue starts', red: 'Red starts' },
+    labels: { blue: 'Blue', red: 'Red', neutral: 'Neutral', black: 'Black' },
+    hideKnown: 'Hide guessed',
+    showAll: 'Show all',
+    hint: 'Tap a card to mark it as guessed. Tap the blue or red counter to show only that team.',
+    reset: 'Clear marks',
+    exportJson: 'Copy JSON',
+    agentTitle: 'Board from photos',
+    copyInstructions: 'Copy instructions',
+    agentIntro: 'Send the instructions and two photos (the color key and the word layout) to an AI chat. Paste the reply into "New game".',
+    instructionsSummary: 'Instructions text',
+    sampleSummary: 'Example JSON',
+    privacy: 'The page sends nothing to a server. The game is stored in the browser.',
+    close: 'Close',
+    importIntro: 'Paste the JSON from the AI.',
+    jsonAria: 'Game JSON',
+    openBoard: 'Open board',
+    loadExample: 'Paste example',
+    cancel: 'Cancel',
+    copied: 'Copied',
+    copyManually: 'Copy the text by hand:',
+    statusLoaded: 'Game loaded. Check the colors against the key before playing.',
+    statusReset: 'Marks cleared.',
+    statusCopied: 'JSON copied.',
+    statusCopyFailed: 'Could not copy the JSON.',
+    countAria: (label, left, all) => label + ': ' + left + ' of ' + all + '. Team filter',
+    cellAria: (word, label, marked) => word + ', ' + label + ', ' + (marked ? 'guessed' : 'not guessed'),
+    cellFiltered: 'Hidden card',
+    cellCovered: 'Guessed card. Tap to show the word again',
+    errMatrix: 'words and colors must be 5×5 matrices.',
+    errVersion: 'A JSON object with version: 1 is required.',
+    errTeam: 'startingTeam must be blue or red.',
+    errCells: 'cells must have exactly 25 cards.',
+    errCell: n => 'Error in cell ' + n + ': word and a valid color are required.',
+    errCounts: found => 'Wrong counts: ' + found + '. Required: 9/8/7/1.',
+    exampleNote: 'Example of a complete valid JSON (format sample only; use the words and colors from the user\'s photos):',
+    instructions: `Your task is to prepare JSON for the captain's helper from two photos sent by the user.
+
+1. The first photo is the 5×5 color key. Read the 25 colors row by row: left to right, top to bottom. blue is blue, red is red, neutral is beige/yellow/neutral, black is black (the cross/assassin).
+2. The second photo is the 5×5 layout of word cards. Read each word at its actual position in the same order. Do not sort or replace words. Do not count the upside-down copy of a word as a separate card.
+3. Check the orientation of the photos. Consider rotations of the color key by 0°, 90°, 180° and 270° relative to the word layout. Do not guess the orientation from the meaning of the words or from the colors. You must get the user's confirmation before you output the JSON. Ask only one short question at a time in the form "WORD — [color] cell [position]. Correct?", for example: "BUGLE — red cell in the top-left corner. Correct?" Use a real word from the photo and its presumed color. Prefer a corner that identifies the rotation unambiguously. If a corner cell is not enough, pick another distinguishing cell and state its position. Do not write introductions, explanations, options in degrees or repeats of the question. If the answer is "no", or the confirmation does not rule out the other possible rotations, ask the next short question of the same kind until the orientation is unambiguous. Fix the orientation of the colors when you match them in the JSON: the site cannot rotate the board.
+4. Match words to colors position by position. Determine startingTeam: blue or red. The team that moves first has 9 cells, the other has 8; there are 7 neutral cells and 1 black cell. Check this against the indicators on the key. If the recognition is ambiguous or the counts do not add up, ask for clarification instead of making things up.
+5. After the orientation is confirmed, reply to the user with one valid JSON only: no introduction, explanations, comments or text after it. If the chat supports code blocks, put the whole JSON in one code block with the language json, so the user can copy it with one button. Otherwise send plain JSON. Format: an object {"version":1,"startingTeam":"blue","cells":[{"word":"WORD","color":"blue"}, ...]}. cells has exactly 25 objects, row by row, with no extra fields. Allowed colors: blue, red, neutral, black. startingTeam is blue or red. Do not suggest clues; only digitize the board, unless the user asks separately.
+6. The user pastes the JSON into "New game" → "Open board". Before playing, they check the colors.`,
+  },
+};
+
+// Example board. Same colors in both languages, so marks survive a language switch.
+const EXAMPLE_WORDS = {
+  ru: ['ЯД', 'ТАНЕЦ', 'ТАРЕЛКА', 'ПЕРЕМЕНА', 'КАЗИНО', 'РАЗВОРОТ', 'ПАУК', 'ДАМА', 'КАМЕРА', 'ТАКСА', 'ЗАНОЗА', 'РУЛЕТКА', 'АГЕНТ', 'САТУРН', 'УТКА', 'ВЕНЕЦ', 'НОЖ', 'СОВЕТ', 'ЭФИР', 'ТЕЛЕСКОП', 'СВЕТ', 'ГОРН', 'РЕЙД', 'БОКС', 'БЫК'],
+  en: ['POISON', 'DANCE', 'PLATE', 'RECESS', 'CASINO', 'U-TURN', 'SPIDER', 'QUEEN', 'CAMERA', 'HOUND', 'THORN', 'ROULETTE', 'AGENT', 'SATURN', 'DUCK', 'CROWN', 'KNIFE', 'ADVICE', 'ETHER', 'COMET', 'LIGHT', 'BUGLE', 'RAID', 'BOXING', 'BULL'],
+};
+const EXAMPLE_COLORS = ['red', 'neutral', 'blue', 'black', 'neutral', 'blue', 'blue', 'red', 'blue', 'neutral', 'red', 'neutral', 'blue', 'red', 'blue', 'neutral', 'red', 'blue', 'red', 'neutral', 'red', 'blue', 'blue', 'neutral', 'red'];
+
+const TYPES = ['blue', 'red', 'neutral', 'black'];
+const SYMBOLS = { blue: '●', red: '◆', neutral: '—', black: '✕' };
+const TEAM_COLORS = { blue: '#6bb9ff', red: '#ff848a' };
+const STATE_KEY = 'captain-compass-v1';
+const LANG_KEY = 'captain-compass.lang';
+
+const $ = id => document.getElementById(id);
+
+// Language order: ?lang= in the URL, then the saved choice, then Russian.
+function pickLang() {
+  const asked = new URLSearchParams(location.search).get('lang');
+  if (asked && I18N[asked]) {
+    return asked;
+  }
+  let saved = null;
+  try {
+    saved = localStorage.getItem(LANG_KEY);
+  } catch (e) {
+    // Storage can be blocked; fall back to the default.
+  }
+  if (saved && I18N[saved]) {
+    return saved;
+  }
+  return 'ru';
+}
+
+let lang = pickLang();
+
+function t(key, ...args) {
+  const value = I18N[lang][key];
+  return typeof value === 'function' ? value(...args) : value;
+}
+
+function example() {
+  return {
+    version: 1,
+    startingTeam: 'blue',
+    cells: EXAMPLE_WORDS[lang].map((word, i) => ({ word, color: EXAMPLE_COLORS[i] })),
+  };
+}
+
+function jsonText(o) {
+  return JSON.stringify(o, null, 2);
+}
+
+function validate(d) {
+  // Also accept the matrix format: words and colors as 5x5 arrays plus firstTeam.
+  if (d && Array.isArray(d.words) && Array.isArray(d.colors)) {
+    const isMatrix = a => a.length === 5 && a.every(row => Array.isArray(row) && row.length === 5);
+    if (!isMatrix(d.words) || !isMatrix(d.colors)) {
+      throw Error(t('errMatrix'));
+    }
+    const flatColors = d.colors.flat();
+    d = {
+      version: 1,
+      startingTeam: d.firstTeam,
+      cells: d.words.flat().map((word, i) => ({ word, color: flatColors[i] })),
+    };
+  }
+  if (!d || typeof d !== 'object' || d.version !== 1) {
+    throw Error(t('errVersion'));
+  }
+  if (!['blue', 'red'].includes(d.startingTeam)) {
+    throw Error(t('errTeam'));
+  }
+  if (!Array.isArray(d.cells) || d.cells.length !== 25) {
+    throw Error(t('errCells'));
+  }
+  const counts = { blue: 0, red: 0, neutral: 0, black: 0 };
+  d.cells.forEach((c, i) => {
+    if (!c || typeof c.word !== 'string' || !c.word.trim() || !TYPES.includes(c.color)) {
+      throw Error(t('errCell', i + 1));
+    }
+    counts[c.color]++;
+  });
+  const other = d.startingTeam === 'blue' ? 'red' : 'blue';
+  if (counts[d.startingTeam] !== 9 || counts[other] !== 8 || counts.neutral !== 7 || counts.black !== 1) {
+    throw Error(t('errCounts', TYPES.map(type => t('labels')[type] + ' ' + counts[type]).join(', ')));
+  }
+  return {
+    version: 1,
+    startingTeam: d.startingTeam,
+    cells: d.cells.map(c => ({ word: c.word.trim(), color: c.color })),
+  };
+}
+
+// State. While demo is true the board shows the example in the current language.
+let game = example();
+let done = new Set();
+let demo = true;
+let hideKnown = true;
+let focusTeam = null;
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STATE_KEY));
+    if (!saved) {
+      return;
+    }
+    const savedGame = saved.demo ? example() : validate(saved.game);
+    game = savedGame;
+    demo = !!saved.demo;
+    done = new Set((saved.done || []).filter(n => Number.isInteger(n) && n >= 0 && n < 25));
+    hideKnown = saved.hideKnown !== false;
+  } catch (e) {
+    // Broken or blocked storage: start with the example.
+  }
+}
+
+function save() {
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify({ game, done: [...done], demo, hideKnown }));
+  } catch (e) {
+    // Ignore: the game just won't be remembered.
+  }
+}
+
+function renderCounts() {
+  $('counts').replaceChildren();
+  for (const type of TYPES) {
+    const all = game.cells.filter(c => c.color === type).length;
+    const guessed = game.cells.filter((c, i) => c.color === type && done.has(i)).length;
+    const label = t('labels')[type];
+    const isTeam = type === 'blue' || type === 'red';
+    const el = document.createElement(isTeam ? 'button' : 'div');
+    el.className = 'count' + (isTeam ? ' team' : '');
+    if (isTeam) {
+      el.type = 'button';
+      el.style.setProperty('--team-color', TEAM_COLORS[type]);
+      el.setAttribute('aria-pressed', focusTeam === type);
+      el.setAttribute('aria-label', t('countAria', label, all - guessed, all));
+      el.onclick = () => {
+        focusTeam = focusTeam === type ? null : type;
+        render();
+        $('counts').children[TYPES.indexOf(type)].focus();
+      };
+    }
+    const bar = document.createElement('i');
+    bar.style.background = 'var(--' + type + ')';
+    const name = document.createElement('span');
+    name.textContent = label;
+    const count = document.createElement('strong');
+    count.textContent = (all - guessed) + ' / ' + all;
+    el.append(bar, name, count);
+    $('counts').append(el);
+  }
+}
+
+function renderBoard() {
+  $('board').replaceChildren();
+  game.cells.forEach((c, i) => {
+    const marked = done.has(i);
+    const filtered = focusTeam !== null && c.color !== focusTeam;
+    const covered = filtered || (hideKnown && marked);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-pressed', marked);
+    if (covered) {
+      b.className = 'cell covered' + (filtered ? ' filtered' : '');
+      const back = document.createElement('span');
+      back.className = 'back';
+      back.textContent = filtered ? '·' : '◇';
+      back.setAttribute('aria-hidden', 'true');
+      b.append(back);
+      b.setAttribute('aria-label', filtered ? t('cellFiltered') : t('cellCovered'));
+    } else {
+      b.className = 'cell ' + c.color + (marked ? ' done' : '');
+      b.setAttribute('aria-label', t('cellAria', c.word, t('labels')[c.color], marked));
+      const icon = document.createElement('span');
+      icon.className = 'indicator';
+      icon.textContent = marked ? '✓' : SYMBOLS[c.color];
+      const word = document.createElement('span');
+      const length = c.word.length;
+      word.className = 'word' + (length >= 10 ? ' longer' : length >= 8 ? ' long' : '');
+      word.textContent = c.word;
+      b.append(icon, word);
+    }
+    b.disabled = filtered;
+    b.onclick = () => {
+      if (marked) {
+        done.delete(i);
+      } else {
+        done.add(i);
+      }
+      save();
+      render();
+      $('board').children[i].focus();
+    };
+    $('board').append(b);
+  });
+}
+
+function render() {
+  $('boardTitle').textContent = demo ? t('demoTitle') : t('currentTitle');
+  const dot = document.createElement('span');
+  dot.className = 'dot';
+  dot.style.background = TEAM_COLORS[game.startingTeam];
+  $('first').replaceChildren(dot, t('starts')[game.startingTeam]);
+  $('hideKnown').checked = hideKnown;
+  $('showAll').hidden = focusTeam === null;
+  renderCounts();
+  renderBoard();
+}
+
+// Fill static texts, then redraw everything that is built in code.
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+    el.setAttribute('aria-label', t(el.dataset.i18nAria));
+  });
+  document.querySelectorAll('.langs button').forEach(b => {
+    b.setAttribute('aria-pressed', b.dataset.lang === lang);
+  });
+  $('instructions').textContent = t('instructions');
+  $('sample').textContent = jsonText(example());
+  if (demo) {
+    game = example();
+  }
+  render();
+}
+
+function setLang(next) {
+  lang = next;
+  try {
+    localStorage.setItem(LANG_KEY, lang);
+  } catch (e) {
+    // Ignore: the choice just won't be remembered.
+  }
+  const url = new URL(location.href);
+  url.searchParams.set('lang', lang);
+  history.replaceState(null, '', url);
+  $('status').textContent = '';
+  $('error').textContent = '';
+  applyLang();
+}
+
+async function copyText(str) {
+  try {
+    await navigator.clipboard.writeText(str);
+    return true;
+  } catch (e) {
+    // Fallback for browsers or contexts without the Clipboard API.
+    const el = document.createElement('textarea');
+    el.value = str;
+    el.style.position = 'fixed';
+    el.style.left = '-9999px';
+    document.body.append(el);
+    el.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch (e2) {
+      ok = false;
+    }
+    el.remove();
+    if (!ok) {
+      prompt(t('copyManually'), str);
+    }
+    return ok;
+  }
+}
+
+// Show "Copied" on the button for a moment, then restore its label.
+function flashCopied(button) {
+  button.textContent = t('copied');
+  setTimeout(() => {
+    button.textContent = t(button.dataset.i18n);
+  }, 1500);
+}
+
+document.querySelectorAll('.langs button').forEach(b => {
+  b.onclick = () => setLang(b.dataset.lang);
+});
+
+$('new').onclick = () => {
+  $('json').value = '';
+  $('error').textContent = '';
+  $('importDialog').showModal();
+  $('json').focus();
+};
+
+$('close').onclick = $('cancel').onclick = () => $('importDialog').close();
+
+$('loadExample').onclick = () => {
+  $('json').value = jsonText(example());
+  $('error').textContent = '';
+};
+
+$('importForm').onsubmit = e => {
+  e.preventDefault();
+  try {
+    // The AI often wraps JSON in a Markdown code fence; strip it.
+    const raw = $('json').value
+      .trim()
+      .replace(/^\x60\x60\x60(?:json)?\s*/i, '')
+      .replace(/\s*\x60\x60\x60$/, '');
+    game = validate(JSON.parse(raw));
+    demo = false;
+    done.clear();
+    focusTeam = null;
+    save();
+    render();
+    $('importDialog').close();
+    $('status').textContent = t('statusLoaded');
+  } catch (err) {
+    $('error').textContent = err.message;
+  }
+};
+
+$('hideKnown').onchange = () => {
+  hideKnown = $('hideKnown').checked;
+  save();
+  render();
+};
+
+$('showAll').onclick = () => {
+  focusTeam = null;
+  render();
+};
+
+$('reset').onclick = () => {
+  done.clear();
+  save();
+  render();
+  $('status').textContent = t('statusReset');
+};
+
+$('export').onclick = async () => {
+  const ok = await copyText(jsonText(game));
+  $('status').textContent = ok ? t('statusCopied') : t('statusCopyFailed');
+};
+
+$('copyInstructions').onclick = async () => {
+  const text = t('instructions') + '\n\n' + t('exampleNote') + '\n' + jsonText(example());
+  if (await copyText(text)) {
+    flashCopied($('copyInstructions'));
+  }
+};
+
+load();
+applyLang();
+</script>
+</body>
+</html>
