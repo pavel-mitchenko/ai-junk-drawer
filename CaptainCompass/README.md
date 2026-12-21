@@ -10,6 +10,7 @@ The UI is in Russian and English. It works on desktop and on phones.
 - Tap a card to mark it as guessed. A guessed card turns face down: the word is hidden, the color stays.
 - Tap the blue or red counter to show only that team's words.
 - Load a new board from JSON, or copy the current board as JSON.
+- Copy a link to the current game and send it to the other captain. The link opens the same board with the same marks.
 - Copy ready-made instructions for an AI chat: it reads two photos (the color key and the word layout) and replies with the JSON.
 
 ## How to run
