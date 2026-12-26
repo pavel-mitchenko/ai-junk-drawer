@@ -8,10 +8,12 @@ An interactive 2D simulator of car turning geometry. Use it to study parking and
 - Set length, width, wheelbase and track width, or pick a preset (sedan, city bus, truck).
 - See the turning radius and the turn center.
 - Draw the path of each of the four wheels.
-- Draw obstacle lines on a metre grid. Zoom and pan, with two fingers on a phone.
+- Draw obstacle lines and points on a metre grid, in a color you choose. Zoom and pan, with two fingers on a phone.
 - Drive continuously or in fixed steps.
 - Undo, redo and repeat recent moves.
 - Record, edit and replay a maneuver script at a chosen speed.
+- Repeat the last moves one or more times (1 to 20).
+- Make the car see-through with the eye button that appears over the car. You see only a dashed outline and the wheel lines, so the wheel tracks stay visible under the car.
 
 ## How to run
 
