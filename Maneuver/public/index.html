@@ -30,13 +30,6 @@
 #moves button{padding:8px 2px;font-size:13px;color:#163d55}
 #moves button:disabled{opacity:.48;cursor:default;background:#f4f7f9}
 #undoCount,#redoCount{font-variant-numeric:tabular-nums;color:#00766c;margin-left:4px}
-#repeatRow{display:flex;gap:7px;align-items:center;margin-top:9px}
-#repeatRow input,#timesRow input{width:53px;padding:8px 4px;text-align:center}
-#timesRow{display:flex;gap:7px;align-items:center;margin-top:7px;font-size:13px;color:#476174}
-#timesRow input{padding:8px 4px;text-align:center}
-#repeatMoves{flex:1;background:#08776b;color:white;border:0;padding:10px 4px;font-size:13px}
-#repeatMoves:disabled{background:#e2eeed;color:#53716f;cursor:default}
-#repeatInfo{display:block;color:#486779;font-size:12px;margin-top:5px;letter-spacing:.3px}
 #liveLabel{display:flex;align-items:center;gap:7px;margin-top:10px;font-size:13px}
 #angles button:disabled{opacity:.55}
 #editor{margin-top:12px;padding-top:10px;border-top:1px solid #d6e5e9}
@@ -62,7 +55,7 @@
 #editor #editNote{color:#386257}
 /* Touch screens: no keyboard hints; 16px fields stop iOS from zooming in on focus. */
 @media(hover:none){.kbd-only{display:none}}
-@media(pointer:coarse){input[type=number],select,.dims input,.erow input,.erow select,#steps input,#repeatRow input,#timesRow input{font-size:16px}}
+@media(pointer:coarse){input[type=number],select,.dims input,.erow input,.erow select,#steps input,#runTimes{font-size:16px}}
 </style>
 <header><svg width="32" height="32" viewBox="0 0 32 32" style="flex:none"><rect width="32" height="32" rx="9" fill="#50dec4"/><path d="M8 24v-7q0-7 7-7h9m-5-5 5 5-5 5M14 24v-5q0-3 3-3" stroke="#12283c" stroke-width="2.5" fill="none"/></svg><b data-i18n="appName">Манёвр</b><span data-i18n="appTag">Геометрия поворота</span><div class="langs" role="group" aria-label="Language"><button data-lang="ru">RU</button><button data-lang="en">EN</button></div></header>
 <main><article><canvas id="map"></canvas>
@@ -82,15 +75,13 @@
 <button id="undoMove" data-i18n-title="undoMoveTitle"><span data-i18n="undo">↶ Отменить</span><span id="undoCount">0</span></button>
 <button id="redoMove" data-i18n-title="redoMoveTitle"><span data-i18n="redo">↷ Вернуть</span><span id="redoCount">0</span></button>
 </div>
-<div id="repeatRow"><button id="repeatMoves" data-i18n="repeat">↻ Повторить последние</button><input id="repeatN" data-i18n-aria="repeatAria" type="number" inputmode="numeric" value="5" min="1" max="10" step="1" required><small id="available"></small></div>
-<div id="timesRow"><label for="repeatTimes" data-i18n="repeatTimes">Повторить раз</label><input id="repeatTimes" data-i18n-aria="repeatTimesAria" type="number" inputmode="numeric" value="1" min="1" max="20" step="1" required></div>
-<output id="repeatInfo"></output>
 <div id="editor">
 <div class="row"><strong data-i18n="script">Сценарий</strong><button id="record" aria-pressed="false">● Запись</button><button class="link" id="wipe" data-i18n="clear">Очистить</button></div>
 <div class="erow"><small data-i18n="colNo">№</small><small data-i18n="colMove">Ход</small><small data-i18n="colPath">Путь, см</small><small data-i18n="colAngle">Угол, °</small></div>
 <div id="editRows"></div>
 <label style="display:flex;align-items:center;gap:7px;margin:9px 0;font-size:13px"><input id="smooth" type="checkbox"><span data-i18n="smooth">Плавное воспроизведение</span></label>
 <label class="row" style="font-size:13px;margin:6px 0 11px"><span data-i18n="speed">Скорость</span><input id="speed" type="range" min="0.5" max="8" step="0.5" value="2" style="min-width:0;flex:1;margin:0"><output id="rate" style="min-width:36px;text-align:right;color:#08776b;font-weight:650">2×</output></label>
+<label class="row" style="font-size:13px;margin:6px 0 11px"><span data-i18n="runTimes">Проиграть раз</span><input id="runTimes" data-i18n-aria="runTimesAria" type="number" inputmode="numeric" value="1" min="1" max="20" step="1" required style="width:63px;padding:7px 4px;text-align:center"></label>
 <div class="pair"><button id="addStep" data-i18n="addStep">＋ Шаг</button><button id="runScript">▶ Выполнить</button></div>
 <div class="hint" id="editNote"></div>
 <div class="hint" data-i18n="scriptHint">Минус — влево, плюс — вправо. «На старт» сохраняет сценарий. Перезагрузка страницы его очищает.</div>
@@ -114,14 +105,14 @@ const I18N={
   wheelAngle:'Угол колёс',steerAria:'Угол поворота',left:n=>n+'° влево',right:n=>n+'° вправо',ahead:'0° прямо',
   liveSteer:'Менять угол на ходу',back:'↓ Назад',forward:'↑ Вперёд',stepAria:'Длина шага в сантиметрах',
   undoMoveTitle:'Отменить движение машины',redoMoveTitle:'Повторить отменённое движение',
-  repeat:'↻ Повторить последние',repeatAria:'Сколько последних движений повторить',repeatTimes:'Повторить раз',repeatTimesAria:'Сколько раз повторить',of:n=>'из '+n,
-  noMoves:'Пока нет движений',pickN:n=>'Выбери от 1 до '+n,
+  
+  
   script:'Сценарий',record:'● Запись',stop:'■ Стоп',clear:'Очистить',
   colNo:'№',colMove:'Ход',colPath:'Путь, см',colAngle:'Угол, °',
   fwd:'Вперёд',rev:'Назад',segment:'Участок',segments:n=>'участков '+n,
   moveAria:'Ход',wholeMoveAria:'Ход всего шага',distAria:'Путь в сантиметрах',angleAria:'Угол в градусах',
   delSegment:'Удалить участок',delStep:'Удалить шаг',dropStep:'Удалить шаг ×',confirmWipe:'Очистить все шаги сценария?',
-  smooth:'Плавное воспроизведение',speed:'Скорость',addStep:'＋ Шаг',run:'▶ Выполнить',
+  smooth:'Плавное воспроизведение',speed:'Скорость',runTimes:'Проиграть раз',runTimesAria:'Сколько раз проиграть сценарий',addStep:'＋ Шаг',run:'▶ Выполнить',
   playing:(i,n)=>'Шаг '+i+' из '+n,
   noteRec:'Идёт запись. Управляй машиной, затем нажми «Стоп».',
   noteBad:'Укажи путь до 100 000 см и целый угол от −40 до 40°.',
@@ -133,7 +124,7 @@ const I18N={
   dims:'Размеры, м',dim0:'Длина',dim1:'Ширина',dim2:'Колёсная база',dim3:'Колея',
   dimsError:'Проверь размеры. База меньше длины, колея меньше ширины. Изменения не применены.',
   m:'м',cm:'см',howTitle:'Как устроена модель',
-  howText:'«Запись» добавляет в сценарий каждый проезд, включая обратный. Во время записи отмена и возврат меняют и список шагов. После «Стоп» сценарий можно редактировать и запускать с текущей позиции.<br><br>Для быстрого повтора выбери от 1 до 10 последних движений. Кнопка повторяет их один раз из текущего положения с записанными углами и расстояниями. Стрелки показывают порядок от первого к последнему. Точный обратный проезд исключает пару из списка повтора. Отменять повторённые движения можно по одному.<br><br>История хранит пять последних движений. Один шаг или одно удержание считается одним движением. После нового движения вернуть отменённые уже нельзя. Разметка имеет отдельную историю.<br><br>Ползунок задаёт угол условного колеса в центре передней оси. По геометрии Аккермана внутреннее колесо поворачивается сильнее внешнего. Радиус измеряется от центра поворота до середины задней оси. Путь считается по этой же точке, курс — от старта по часовой стрелке.<br><br>Модель без скольжения. Одинаковая колея на обеих осях, свесы равны. Колея, предел угла и размеры автобуса и грузовика условные. При смене модели или размеров движение начинается заново.<br><br>Включи «Линия» и проведи от начала до конца отрезка. Shift выравнивает линию по горизонтали или вертикали. Esc возвращает к перемещению сетки. Линии служат ориентирами, столкновения не рассчитываются. Они сохраняются до закрытия или обновления страницы.<br><br>Перетаскивай сетку для обзора. Масштаб меняется колесом мыши, кнопками или двумя пальцами. «На старт» обнуляет путь и следы, сохраняя угол.'
+  howText:'«Запись» добавляет в сценарий каждый проезд, включая обратный. Во время записи отмена и возврат меняют и список шагов. После «Стоп» сценарий можно редактировать и запускать с текущей позиции.<br><br>История хранит пять последних движений. Один шаг или одно удержание считается одним движением. После нового движения вернуть отменённые уже нельзя. Разметка имеет отдельную историю.<br><br>Ползунок задаёт угол условного колеса в центре передней оси. По геометрии Аккермана внутреннее колесо поворачивается сильнее внешнего. Радиус измеряется от центра поворота до середины задней оси. Путь считается по этой же точке, курс — от старта по часовой стрелке.<br><br>Модель без скольжения. Одинаковая колея на обеих осях, свесы равны. Колея, предел угла и размеры автобуса и грузовика условные. При смене модели или размеров движение начинается заново.<br><br>Включи «Линия» и проведи от начала до конца отрезка. Shift выравнивает линию по горизонтали или вертикали. Esc возвращает к перемещению сетки. Линии служат ориентирами, столкновения не рассчитываются. Они сохраняются до закрытия или обновления страницы.<br><br>Перетаскивай сетку для обзора. Масштаб меняется колесом мыши, кнопками или двумя пальцами. «На старт» обнуляет путь и следы, сохраняя угол.'
  },
  en:{
   title:'Maneuver • Turning geometry',appName:'Maneuver',appTag:'Turning geometry',
@@ -147,14 +138,14 @@ const I18N={
   wheelAngle:'Wheel angle',steerAria:'Steering angle',left:n=>n+'° left',right:n=>n+'° right',ahead:'0° straight',
   liveSteer:'Steer while moving',back:'↓ Back',forward:'↑ Forward',stepAria:'Step length in centimetres',
   undoMoveTitle:'Undo the last car move',redoMoveTitle:'Redo the undone move',
-  repeat:'↻ Repeat last',repeatAria:'How many recent moves to repeat',repeatTimes:'Repeat times',repeatTimesAria:'How many times to repeat',of:n=>'of '+n,
-  noMoves:'No moves yet',pickN:n=>'Choose 1 to '+n,
+  
+  
   script:'Script',record:'● Record',stop:'■ Stop',clear:'Clear',
   colNo:'#',colMove:'Move',colPath:'Path, cm',colAngle:'Angle, °',
   fwd:'Forward',rev:'Back',segment:'Segment',segments:n=>n+' segments',
   moveAria:'Direction',wholeMoveAria:'Direction of the whole step',distAria:'Path in centimetres',angleAria:'Angle in degrees',
   delSegment:'Delete segment',delStep:'Delete step',dropStep:'Delete step ×',confirmWipe:'Clear all script steps?',
-  smooth:'Smooth playback',speed:'Speed',addStep:'＋ Step',run:'▶ Run',
+  smooth:'Smooth playback',speed:'Speed',runTimes:'Play times',runTimesAria:'How many times to play the script',addStep:'＋ Step',run:'▶ Run',
   playing:(i,n)=>'Step '+i+' of '+n,
   noteRec:'Recording. Drive the car, then press “Stop”.',
   noteBad:'Enter a path up to 100,000 cm and a whole angle from −40 to 40°.',
@@ -166,7 +157,7 @@ const I18N={
   dims:'Dimensions, m',dim0:'Length',dim1:'Width',dim2:'Wheelbase',dim3:'Track width',
   dimsError:'Check the dimensions. Wheelbase must be less than length, track width less than width. Changes were not applied.',
   m:'m',cm:'cm',howTitle:'How the model works',
-  howText:'“Record” adds every move to the script, reverse moves too. While recording, undo and redo also change the step list. After “Stop” you can edit the script and run it from the current position.<br><br>For a quick repeat, choose 1 to 10 recent moves. The button repeats them once from the current position, with the recorded angles and distances. The arrows show the order from first to last. An exact reverse move removes the pair from the repeat list. You can undo repeated moves one by one.<br><br>History keeps the last five moves. One step or one hold counts as one move. After a new move, undone moves can no longer be redone. Lines have their own history.<br><br>The slider sets the angle of a virtual wheel at the centre of the front axle. With Ackermann geometry the inner wheel turns more than the outer one. The radius is measured from the turn centre to the middle of the rear axle. Path is measured at the same point. Heading is measured from the start, clockwise.<br><br>The model has no slip. Both axles have the same track width, and the front and rear overhangs are equal. Track width, the angle limit and the bus and truck sizes are approximate. Changing the vehicle or its dimensions starts over.<br><br>Turn on “Line” and drag from the start to the end of a segment. Shift keeps the line horizontal or vertical. Esc switches back to moving the grid. Lines are only guides: collisions are not checked. They stay until you close or reload the page.<br><br>Drag the grid to look around. Zoom with the mouse wheel, the buttons or two fingers. “To start” resets the path and tracks but keeps the angle.'
+  howText:'“Record” adds every move to the script, reverse moves too. While recording, undo and redo also change the step list. After “Stop” you can edit the script and run it from the current position.<br><br>History keeps the last five moves. One step or one hold counts as one move. After a new move, undone moves can no longer be redone. Lines have their own history.<br><br>The slider sets the angle of a virtual wheel at the centre of the front axle. With Ackermann geometry the inner wheel turns more than the outer one. The radius is measured from the turn centre to the middle of the rear axle. Path is measured at the same point. Heading is measured from the start, clockwise.<br><br>The model has no slip. Both axles have the same track width, and the front and rear overhangs are equal. Track width, the angle limit and the bus and truck sizes are approximate. Changing the vehicle or its dimensions starts over.<br><br>Turn on “Line” and drag from the start to the end of a segment. Shift keeps the line horizontal or vertical. Esc switches back to moving the grid. Lines are only guides: collisions are not checked. They stay until you close or reload the page.<br><br>Drag the grid to look around. Zoom with the mouse wheel, the buttons or two fingers. “To start” resets the path and tracks but keeps the angle.'
  }
 };
 function pickLang(){
@@ -204,16 +195,19 @@ function apply(m){[L,W,B,T]=m;inputs.forEach((v,i)=>v.value=m[i]);dimsError=fals
 inputs.forEach(v=>v.onkeydown=e=>{if(e.key==='Enter')v.blur()});inputs.forEach(v=>v.onchange=()=>{let m=inputs.map(z=>+z.value);if(inputs.some(z=>!z.value||!z.validity.valid)||m[2]>=m[0]||m[3]>=m[1]){dimsError=true;$('error').textContent=t('dimsError');return}$('type').selectedIndex=3;apply(m)});
 $('type').onchange=e=>{apply(models[e.target.selectedIndex]);e.target.blur()};
 const pastMoves=[],futureMoves=[];
-let activeMove=null,sequence=[];
+let activeMove=null;
 let draft=[],recording=false,session=0,playback=null;
 const copyParts=list=>list.map(parts=>parts.map(pair=>pair.slice()));
+/* How many times the script is played: an integer from 1 to 20. */
+function timesValid(){const n=Number($('runTimes').value);return Number.isInteger(n)&&n>=1&&n<=20}
 function updateEditor(){
  $('smooth').disabled=!!playback;
+ $('runTimes').disabled=!!playback||recording;
  $('runScript').textContent=playback?t('stop'):t('run');
  if(playback){
   for(const id of ['record','wipe','addStep'])$(id).disabled=true;
   $('editRows').inert=true;$('runScript').disabled=false;
-  $('editNote').textContent=t('playing',playback.i+1,playback.steps.length);
+  $('editNote').textContent=t('playing',playback.i+1,playback.steps.length)+(playback.times>1?' · ×'+(playback.round+1)+'/'+playback.times:'');
   return
  }
  const valid=draft.every(parts=>parts.length&&parts.every(([a,d])=>Number.isInteger(a)&&Math.abs(a)<=40&&Number.isFinite(d)&&d!==0));
@@ -223,7 +217,7 @@ function updateEditor(){
  $('wipe').disabled=recording||!draft.length;
  $('editRows').inert=recording;
  $('addStep').disabled=recording||!valid;
- $('runScript').disabled=recording||!valid||!draft.length||!!activeMove;
+ $('runScript').disabled=recording||!valid||!timesValid()||!draft.length||!!activeMove;
  $('editNote').textContent=recording?t('noteRec'):!valid?t('noteBad'):!draft.length?t('noteEmpty'):t('noteSteps',draft.length)
 }
 function groupLabel(i){
@@ -256,7 +250,7 @@ $('record').onclick=()=>{
   if(activeMove||held||drag||$('record').disabled)return;
   session++;recording=true
  }
- showRepeat()
+ updateEditor()
 };
 $('wipe').onclick=()=>{
  if(!recording&&draft.length&&window.confirm(t('confirmWipe'))){
@@ -298,6 +292,8 @@ $('editRows').onclick=e=>{
 function stopPlayback(){
  playback=null;finishMove();showMoves();draw()
 }
+$('runTimes').oninput=updateEditor;
+$('runTimes').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('speed').oninput=()=>$('rate').textContent=decimal(String(+$('speed').value))+'×';
 function advance(dt){
  dt*=Number($('speed').value);
@@ -319,7 +315,10 @@ function advance(dt){
  }
  if(p.j===parts.length){
   finishMove();
-  if(++p.i===p.steps.length){stopPlayback();return}
+  if(++p.i===p.steps.length){
+   if(++p.round===p.times){stopPlayback();return}
+   p.i=0
+  }
   p.j=0;p.pause=.25;updateEditor()
  }
  draw()
@@ -327,11 +326,11 @@ function advance(dt){
 $('runScript').onclick=()=>{
  if(playback){stopPlayback();return}
  if($('smooth').checked&&draft.length&&!$('runScript').disabled&&!held&&!drag&&!keys.size){
-  playback={steps:copyParts(draft),i:0,j:0,done:0,pause:0};showMoves();return
+  playback={steps:copyParts(draft),i:0,j:0,done:0,pause:0,round:0,times:Number($('runTimes').value)};showMoves();return
  }
  if($('smooth').checked)return;
  if(!draft.length||$('runScript').disabled)return;
- updateEditor();playBatch(copyParts(draft))
+ updateEditor();playBatch(copyParts(draft),Number($('runTimes').value))
 };
 function lockSteering(){
  const locked=!!playback||!!activeMove&&!$('liveSteer').checked;
@@ -339,34 +338,6 @@ function lockSteering(){
  for(let a=-40;a<=40;a+=10)$('preset'+a).disabled=locked
 }
 $('liveSteer').onchange=lockSteering;
-function inverse(a,b){
- return a&&a.length===b.length&&a.every(([angle,d],i)=>{
-  const [other,dist]=b[b.length-1-i];
-  return angle===other&&Math.abs(d+dist)<1e-8
- })
-}
-function showRepeat(){
- updateEditor();
- const n=Number($('repeatN').value),count=sequence.length;
- const times=Number($('repeatTimes').value),timesOk=Number.isInteger(times)&&times>=1&&times<=20;
- const ok=Number.isInteger(n)&&n>=1&&n<=count;
- $('available').textContent=t('of',count);
- $('repeatMoves').disabled=!!playback||recording||!ok||!timesOk||!!activeMove;
- const picked=ok?sequence.slice(-n):sequence;
- $('repeatInfo').textContent=!count?t('noMoves'):!ok?t('pickN',count): picked.map(parts=>parts[0][1]>0?'↑':'↓').join('  ');
- $('repeatInfo').title=picked.map(parts=>parts.map(([angle,d])=>(d>0?'↑ ':'↓ ')+fmt(Math.abs(d)*100,1)+' '+t('cm')+' · '+angle+'°').join(', ')).join('\n')
-}
-$('repeatN').oninput=showRepeat;
-$('repeatTimes').oninput=showRepeat;
-$('repeatTimes').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
-$('repeatN').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
-$('repeatMoves').onkeydown=e=>{if(e.key==='Enter'&&e.repeat)e.preventDefault()};
-$('repeatMoves').onclick=()=>{
- const n=Number($('repeatN').value),times=Number($('repeatTimes').value);
- if(!Number.isInteger(times)||times<1||times>20)return;
- if(activeMove||held||drag||keys.has('ArrowUp')||keys.has('ArrowDown')||!Number.isInteger(n)||n<1||n>sequence.length)return;
- playBatch(sequence.slice(-n),times)
-};
 function playBatch(batch,times=1){
  if(activeMove||held||drag||keys.has('ArrowUp')||keys.has('ArrowDown'))return;
  if(recording)return;
@@ -379,13 +350,13 @@ function playBatch(batch,times=1){
   }
   finishMove()
  }
- showRepeat();draw()
+ updateEditor();draw()
 };
 function vehicleState(){return {x,y,h,s,angle:val()}}
 function showMoves(){
  for(const id of ['go','back','stepGo','stepBack','liveSteer'])$(id).disabled=!!playback;
  lockSteering();
- showRepeat();
+ updateEditor();
  const n=Math.min(5,pastMoves.length+Number(!!activeMove)),m=futureMoves.length;
  $('undoMove').disabled=!!playback||!n;$('redoMove').disabled=!!playback||!m;
  $('undoCount').textContent=n;$('redoCount').textContent=m
@@ -399,9 +370,6 @@ function finishMove(){
   item.recordStep=item.parts.map(pair=>pair.slice());
   draft.push(item.recordStep);refreshRecording()
  }
- item.previous=sequence;
- sequence=inverse(sequence.at(-1),item.parts)?sequence.slice(0,-1):[...sequence,item.parts].slice(-10);
- item.next=sequence;
  item.trails=paths.map((path,i)=>path.slice(item.start[i]));
  pastMoves.push(item);if(pastMoves.length>5)pastMoves.shift();
  showMoves()
@@ -417,7 +385,6 @@ function restoreMove(redo){
  const item=(redo?futureMoves:pastMoves).pop();
  if(!item)return;
  (redo?pastMoves:futureMoves).push(item);
- sequence=redo?item.next:item.previous;
  if(recording&&item.recordSession===session){
   if(redo)draft.push(item.recordStep);
   else if(draft.at(-1)===item.recordStep)draft.pop();
@@ -439,7 +406,7 @@ function clear(){
  }
  if(activeMove)activeMove.start=[0,0,0,0];
  paths=[[],[],[],[]];draw()}
-function reset(){playback=null;if(recording){finishMove();recording=false}activeMove=null;sequence=[];pastMoves.length=futureMoves.length=0;showMoves();drag=null;$('length').hidden=true;x=-B/2;y=0;h=s=cx=cy=0;span=30;held=0;keys.clear();clear()}
+function reset(){playback=null;if(recording){finishMove();recording=false}activeMove=null;pastMoves.length=futureMoves.length=0;showMoves();drag=null;$('length').hidden=true;x=-B/2;y=0;h=s=cx=cy=0;span=30;held=0;keys.clear();clear()}
 $('reset').onclick=reset;$('clearTracks').onclick=clear;
 function steer(n){if(activeMove&&!$('liveSteer').checked)return;$('steer').value=n;draw()}
 for(let i=-40;i<=40;i+=10)$('preset'+i).onclick=()=>steer(i);

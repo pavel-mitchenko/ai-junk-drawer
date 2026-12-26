@@ -12,7 +12,7 @@ An interactive 2D simulator of car turning geometry. Use it to study parking and
 - Drive continuously or in fixed steps.
 - Undo, redo and repeat recent moves.
 - Record, edit and replay a maneuver script at a chosen speed.
-- Repeat the last moves one or more times (1 to 20).
+- Play the script several times in a row (1 to 20).
 - Make the car see-through with the eye button that appears over the car. You see only a dashed outline and the wheel lines, so the wheel tracks stay visible under the car.
 
 ## How to run
