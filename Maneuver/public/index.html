@@ -11,10 +11,13 @@
 .tools button{font-size:13px;border:0;padding:7px 9px}
 .tools label{display:flex;align-items:center;gap:5px;padding:0 6px;cursor:pointer}
 .tools button:disabled{opacity:.42;cursor:default}
-#penColor{width:30px;height:30px;padding:2px;border:1px solid #d5e0e8;border-radius:7px;background:white;cursor:pointer;flex:none}
+#penColors{display:flex;gap:5px;align-items:center;padding:0 3px}
+.tools .sw,.tools .sw:hover{width:22px;height:22px;padding:0;border:2px solid #fff;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px #c3d1db;flex:none}
+.tools .sw:active{background:var(--c)!important}
+.tools .sw.cur{box-shadow:0 0 0 2.5px #142f46}
 #length{position:absolute;pointer-events:none;background:#142f46;color:white;padding:5px 9px;border-radius:6px;white-space:nowrap}
 #map{user-select:none;-webkit-user-select:none}
-@media(min-width:741px) and (max-width:1070px), (max-width:710px){.tools{top:59px}}
+@media(min-width:741px) and (max-width:1240px), (max-width:710px){.tools{top:59px}}
 @media(max-width:740px){.tools{top:43px;max-width:calc(100% - 12px);overflow-x:auto;scrollbar-width:none}.tools button{padding:7px 6px;font-size:12px}.tools label{padding:0 4px;gap:4px}}
 @media(max-width:380px){.tools{left:6px;right:6px;transform:none;max-width:none;white-space:normal;flex-wrap:wrap;justify-content:center;overflow:visible}}
 @media(min-width:741px) and (max-height:520px){header{height:44px}main{height:calc(100dvh - 44px)}}
@@ -61,7 +64,7 @@
 <main><article><canvas id="map"></canvas>
 <div class="float left"><svg width="15" height="15" stroke="#54718a" fill="none"><path d="M1 1H14V14H1ZM7.5 1V14M1 7.5H14"/></svg><span data-i18n="cell">1 клетка = 1 м²</span></div>
 <div class="float right"><button id="minus" data-i18n-title="zoomOut">−</button><output id="scale"></output><button id="plus" data-i18n-title="zoomIn">+</button><button id="focusCar" data-i18n-title="findCar">◎</button></div>
-<div class="float tools"><button id="pen" aria-pressed="false" data-i18n-title="penTitle"></button><button id="dotTool" aria-pressed="false" data-i18n-title="dotTitle"></button><input id="penColor" type="color" value="#394b5e" data-i18n-aria="colorAria" data-i18n-title="colorAria"><label><input id="snap" type="checkbox" checked><span data-i18n="snap">Шаг 0,5 м</span></label><button id="undo" data-i18n-title="undoLineTitle" data-i18n="undo">↶ Отменить</button><button id="erase" data-i18n-title="eraseTitle" data-i18n="erase">Стереть всё</button></div><output hidden id="length"></output>
+<div class="float tools"><button id="pen" aria-pressed="false" data-i18n-title="penTitle"></button><button id="dotTool" aria-pressed="false" data-i18n-title="dotTitle"></button><div id="penColors" role="group" data-i18n-aria="colorAria"><button class="sw cur" style="--c:#394b5e" data-color="#394b5e" aria-pressed="true"></button><button class="sw" style="--c:#d93025" data-color="#d93025" aria-pressed="false"></button><button class="sw" style="--c:#f08c00" data-color="#f08c00" aria-pressed="false"></button><button class="sw" style="--c:#2f9e44" data-color="#2f9e44" aria-pressed="false"></button><button class="sw" style="--c:#1971c2" data-color="#1971c2" aria-pressed="false"></button><button class="sw" style="--c:#9c36b5" data-color="#9c36b5" aria-pressed="false"></button></div><label><input id="snap" type="checkbox" checked><span data-i18n="snap">Шаг 0,5 м</span></label><button id="undo" data-i18n-title="undoLineTitle" data-i18n="undo">↶ Отменить</button><button id="erase" data-i18n-title="eraseTitle" data-i18n="erase">Стереть всё</button></div><output hidden id="length"></output>
 <div class="float bottom"><span data-i18n="path">Путь</span> <output id="dist"></output> · <span data-i18n="heading">Курс</span> <output id="heading"></output></div><button class="float end" id="reset" data-i18n="reset">↺ На старт</button></article>
 <aside><select id="type" data-i18n-aria="vehicle"><option data-i18n="car0">Седан · VW Polo</option><option data-i18n="car1">Городской автобус</option><option data-i18n="car2">Грузовик без прицепа</option><option disabled data-i18n="car3">Свои размеры</option></select>
 <div class="metric"><div class="row"><strong data-i18n="radius">Радиус поворота</strong><small data-i18n="rearAxle">Задняя ось</small></div><b id="rad"></b><small id="formula"></small><label><input id="guide" type="checkbox" checked><span data-i18n="showCircle">Показать окружность</span></label><label><input id="rays" type="checkbox"><span data-i18n="rays">Радиусы передних колёс</span></label></div>
@@ -418,6 +421,16 @@ $('focusCar').onclick=()=>{[cx,cy]=pt(B/2,0);draw()};
 let drawing=false,placing=false,lines=[],dots=[],history=[];
 /* See-through car: ghost toggles it, mouse is the last mouse position over the canvas, eyeC is the eye button centre in canvas px. */
 let ghost=false,mouse=null,eyeC=null;
+/* Color of new lines and points, chosen with the swatches in the tool bar. */
+let penColor='#394b5e';
+for(const sw of document.querySelectorAll('#penColors .sw')){
+ sw.onclick=()=>{
+  penColor=sw.dataset.color;
+  for(const other of document.querySelectorAll('#penColors .sw')){
+   other.classList.toggle('cur',other===sw);other.setAttribute('aria-pressed',String(other===sw))
+  }
+ }
+}
 function overCar(){
  if(!mouse){
   return false
@@ -562,8 +575,8 @@ canvas.onpointermove=e=>{
 canvas.onpointerup=e=>{
  dropTouch(e.pointerId);
  if(drag?.id!==e.pointerId)return;
- if(drag.start){let p=point(e),q=drag.start;if(Math.hypot(p[0]-q[0],p[1]-q[1])*k>2){lines.push([q,p,$('penColor').value]);history.push(null)}}
- else if(placing&&Math.hypot(e.clientX-drag.mx,e.clientY-drag.my)<5){dots.push([...point(e),$('penColor').value]);history.push('dot')}
+ if(drag.start){let p=point(e),q=drag.start;if(Math.hypot(p[0]-q[0],p[1]-q[1])*k>2){lines.push([q,p,penColor]);history.push(null)}}
+ else if(placing&&Math.hypot(e.clientX-drag.mx,e.clientY-drag.my)<5){dots.push([...point(e),penColor]);history.push('dot')}
  cancelDrag()
 };
 canvas.onlostpointercapture=canvas.onpointercancel=e=>{dropTouch(e.pointerId);if(drag?.id===e.pointerId)cancelDrag()};
@@ -574,7 +587,7 @@ function markings(){
  for(let [u,v,col] of dots){dot(u,v,6.5,'#fff');dot(u,v,4.5,col)}
  if(drag?.start){
  let p=drag.start,q=drag.end;
- const pc=$('penColor').value;line(p,q,pc,3);for(let z of [p,q])dot(...z,4,pc);
+ const pc=penColor;line(p,q,pc,3);for(let z of [p,q])dot(...z,4,pc);
  let label=$('length');label.hidden=false;
  label.textContent=fmt(Math.hypot(p[0]-q[0],p[1]-q[1]))+' '+t('m');
  label.style.left=Math.max(3,Math.min(w-93,w/2+(q[0]-cx)*k+10))+'px';
