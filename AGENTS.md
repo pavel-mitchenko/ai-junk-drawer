@@ -28,6 +28,7 @@ Everything else stays outside `public/`: `README.md`, `AGENTS.md`, `.claude/`, p
 - `SoftmaxLab/` — a finished sub-toy.
 - `Maneuver/` — a finished sub-toy.
 - `CaptainCompass/` — a finished sub-toy.
+- `MartiniExtraDry/` — a finished sub-toy.
 - `ChatLab/` — work in progress, not moved to `public/` yet.
 
 ## Finished toys
@@ -35,6 +36,7 @@ Everything else stays outside `public/`: `README.md`, `AGENTS.md`, `.claude/`, p
 - **SoftmaxLab** (`SoftmaxLab/`) — softmax visualization sub-toy.
 - **Maneuver** (`Maneuver/`) — car turning geometry simulator.
 - **CaptainCompass** (`CaptainCompass/`) — captain's (spymaster's) helper for the board game Codenames.
+- **MartiniExtraDry** (`MartiniExtraDry/`) — home bar app with cocktail recipes.
 
 ## Conventions
 
